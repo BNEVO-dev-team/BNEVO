@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Charte BNEVO (public/images/IDENTITE_VISUELLE.jpg) */
+@theme {
+  --color-brand: #079669;
+  --color-brand-dark: #05774f;
+  --color-brand-soft: #e6f5ed;
+  --color-ink: #181818;
+  --color-surface: #f6f8f7;
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Nunito", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .section-title {
+    @apply font-display text-sm font-extrabold uppercase tracking-[0.08em] text-slate-600;
+  }
+}
+
+/* Impression : feuilles d'émargement, attestations */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .print-page {
+    break-after: page;
+  }
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+}
