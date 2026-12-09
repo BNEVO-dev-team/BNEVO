@@ -3,13 +3,13 @@
   "short_name": "BNEVO",
   "description": "Vos créneaux bénévoles restent pourvus jusqu'à l'heure de début.",
   "lang": "fr",
-  "start_url": "/espace",
-  "scope": "/",
+  "start_url": "espace",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#079669",
   "icons": [
-    { "src": "/images/ICONE.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/images/ICONE.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "images/ICONE.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "images/ICONE.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

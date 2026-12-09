@@ -24,7 +24,7 @@ export const OrgInvitations = () => {
   const [form, setForm] = useState({ evenementId: '', libelle: '', jours: 30, max: '', validation: false });
   const liens = state.invitations.filter((l) => l.orgId === org.id);
   const evenements = state.evenements.filter((e) => e.orgId === org.id && (e.statut === 'publie' || e.statut === 'en_cours'));
-  const url = (l: LienInvitation) => `${window.location.origin}/i/${l.code}`;
+  const url = (l: LienInvitation) => `${window.location.origin}${import.meta.env.BASE_URL}i/${l.code}`;
 
   return (
     <>

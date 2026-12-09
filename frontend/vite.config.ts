@@ -4,6 +4,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Chemin de publication : « / » en local et dans Docker, « /BNEVO/ » sur GitHub Pages (voir deploy.yml).
+    base: process.env.BASE_PATH || '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

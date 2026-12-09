@@ -11,6 +11,7 @@ import { ACCUEIL_ROLE, NAV, type NavItem } from './navigation';
 import { SpaceSwitcher } from './SpaceSwitcher';
 import { Avatar, Progress, cx } from '../ui/kit';
 import { OfflineBanner } from '../components/domain';
+import { asset } from '../utils/asset';
 
 const SideLink = ({ item }: { item: NavItem }) => (
   <NavLink
@@ -104,7 +105,7 @@ export const AppShell = () => {
       {/* Barre latérale desktop */}
       <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-r border-slate-200 bg-white p-5 lg:flex">
         <Link to={accueil} className="mb-6 block px-2">
-          <img src="/images/LOGO_SOMBRE.png" alt="BNEVO" className="h-9 w-auto" />
+          <img src={asset('images/LOGO_SOMBRE.png')} alt="BNEVO" className="h-9 w-auto" />
         </Link>
         <button type="button" onClick={() => setSwitcher(true)} className="mb-5 flex items-center gap-3 rounded-2xl border border-slate-200 p-3 text-left hover:bg-slate-50">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft font-display font-black text-brand-dark">{initialesOrg(org.nom)}</span>
@@ -141,7 +142,7 @@ export const AppShell = () => {
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <Link to={accueil} className="flex min-w-0 items-center gap-3 lg:hidden">
-              <img src="/images/ICONE.png" alt="" className="h-9 w-9 rounded-xl" />
+              <img src={asset('images/ICONE.png')} alt="" className="h-9 w-9 rounded-xl" />
               <span className="min-w-0">
                 <span className="block truncate font-display font-bold leading-tight">{org.nom}</span>
                 <span className="block truncate text-xs text-slate-500">{sousTitre}</span>

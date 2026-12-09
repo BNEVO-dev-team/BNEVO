@@ -4,6 +4,7 @@ import { ArrowRight, Building2, KeyRound, Link2, RotateCcw } from 'lucide-react'
 import { useStore } from '../../app/store';
 import { ACCUEIL_ROLE } from '../../app/navigation';
 import { Button, ButtonLink, Card, Input } from '../../ui/kit';
+import { asset } from '../../utils/asset';
 
 const DEMOS = [
   { userId: 'usr_antoine', nom: 'Antoine B.', role: 'Organisateur (double authentification)', mem: 'mem_antoine_org' },
@@ -22,7 +23,7 @@ export const Accueil = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-soft to-white">
       <div className="mx-auto max-w-xl px-4 pb-16 pt-[max(2.5rem,env(safe-area-inset-top))]">
-        <img src="/images/LOGO_SOMBRE.png" alt="BNEVO" className="mx-auto h-14 w-auto" />
+        <img src={asset('images/LOGO_SOMBRE.png')} alt="BNEVO" className="mx-auto h-14 w-auto" />
         <p className="mt-5 text-center font-display text-sm font-extrabold uppercase tracking-[0.2em] text-slate-600">
           Moins d'absences, plus de cohésion.
         </p>

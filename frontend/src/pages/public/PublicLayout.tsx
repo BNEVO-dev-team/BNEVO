@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft } from 'lucide-react';
 import { cx } from '../../ui/kit';
+import { asset } from '../../utils/asset';
 
 /** Mise en page des écrans publics, pensée pour le mobile (wireframes 1 à 4). */
 export const PublicLayout = ({
@@ -39,7 +40,7 @@ export const PublicLayout = ({
             </div>
           ) : (
             <Link to="/" className="flex-1">
-              <img src="/images/LOGO_SOMBRE.png" alt="BNEVO" className="h-8 w-auto" />
+              <img src={asset('images/LOGO_SOMBRE.png')} alt="BNEVO" className="h-8 w-auto" />
             </Link>
           )}
           {right}
