@@ -2,6 +2,15 @@
 #   docker compose up -d --build
 # API Symfony + hub Mercure : https://localhost  (https://localhost/.well-known/mercure)
 # Frontend React           : http://localhost:5173
+# phpMyAdmin               : http://localhost:8080 (ou ${PHPMYADMIN_PORT})
+# MySQL (depuis l'hôte)    : 127.0.0.1:3306
+#
+# Tests (base bnevo_test, créée une fois puis migrée à chaque changement de schéma) :
+#   docker compose exec php php bin/console doctrine:database:create --env=test --if-not-exists
+#   docker compose exec php php bin/console doctrine:migrations:migrate --env=test --no-interaction
+#   docker compose exec php php bin/phpunit
+# Sous Windows, compter environ une minute de démarrage : PHPUnit lit des milliers de fichiers
+# à travers le dossier partagé, ce qui est lent avec Docker Desktop.
 
 services:
   php:
@@ -41,7 +50,47 @@ services:
       - "443:443/udp"
     extra_hosts:
       - host.docker.internal:host-gateway
+    depends_on:
+      database:
+        condition: service_healthy
     tty: true
+
+  # Base de données (connexion Symfony : DATABASE_URL dans backend/.env)
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bnevo}
+      MYSQL_USER: ${MYSQL_USER:-bnevo}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-bnevo}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - database_data:/var/lib/mysql
+      # Droits sur la base de test (bnevo_test), appliqués à la création du volume
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "3306:3306"
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    restart: unless-stopped
+    environment:
+      PMA_HOST: database
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      # Port hôte modifiable si 8080 est déjà pris : PHPMYADMIN_PORT=8082 dans .env (racine)
+      - "${PHPMYADMIN_PORT:-8080}:80"
+    depends_on:
+      database:
+        condition: service_healthy
 
   frontend:
     image: node:24-alpine
@@ -63,3 +112,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  database_data:

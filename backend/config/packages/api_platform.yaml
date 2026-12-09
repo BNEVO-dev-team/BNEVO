@@ -1,0 +1,36 @@
+api_platform:
+    title: Bénévo API
+    version: 1.0.0
+    description: |
+        API de Bénévo : gestion des bénévoles d'une organisation (événements, créneaux, affectations, remplacements).
+
+        **Modèle** : Organisation → Pôles (`Team`) → Événements → Créneaux (`Shift`) → Affectations (`Assignment`).
+        Un utilisateur appartient à une ou plusieurs organisations via un `Membership` qui porte son rôle :
+        `organizer` (organisateur), `team_lead` (chef de pôle), `volunteer` (bénévole), `observer` (observateur).
+
+        **Conventions**
+        - Identifiants : UUID v7. Les relations sont échangées sous forme d'IRI (`/api/events/{id}`).
+        - Dates : ISO 8601 avec fuseau. Heures seules : `HH:MM`. Jours de semaine : `0` = dimanche … `6` = samedi.
+        - Les noms de champs sont en anglais ; la correspondance avec le front est indiquée dans chaque ressource.
+        - Mise à jour partielle : `PATCH` avec `Content-Type: application/merge-patch+json`.
+
+        **Erreurs**
+        - `422` : donnée invalide (contrainte de validation ou règle métier à la création, ex. fin avant début).
+        - `409` : action refusée par l'état courant (transition de statut interdite, lien d'invitation expiré…).
+
+        Les règles marquées *(à implémenter)* viennent du cahier des charges et du front mais ne sont pas encore appliquées par l'API.
+
+        Références métier : EF-xx (exigences fonctionnelles) et RG-xx (règles de la cascade de remplacement) du cahier des charges v2.
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+    # Les entités lèvent ces exceptions quand une règle métier est violée (voir src/Entity).
+    # Les valeurs par défaut d'API Platform sont reprises car cette clé les remplace.
+    exception_to_status:
+        Symfony\Component\Serializer\Exception\ExceptionInterface: 400
+        ApiPlatform\Metadata\Exception\InvalidArgumentException: 400
+        Doctrine\ORM\OptimisticLockException: 409
+        Doctrine\DBAL\Exception\UniqueConstraintViolationException: 422
+        InvalidArgumentException: 422
+        DomainException: 409
