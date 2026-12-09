@@ -6,6 +6,7 @@ import { affectationsDe, byId, creneauxDeLEvenement, membershipsDe, occupe } fro
 import { TEMPS, dureeHeures, fmtCreneau, fmtDateCourte, fmtHeure, nomComplet, toIso, toMs } from '../../domain/format';
 import { useStore } from '../../app/store';
 import { Button } from '../../ui/kit';
+import { asset } from '../../utils/asset';
 
 /**
  * Documents imprimables « aux couleurs de l'organisation » (EF-27). V1 : impression
@@ -15,7 +16,7 @@ const Page = ({ org, titre, children }: { org?: Organisation; titre: string; chi
   <section className="print-page mx-auto mb-8 max-w-[800px] bg-white p-10 shadow-sm print:mb-0 print:p-0 print:shadow-none">
     <header className="mb-6 flex items-center justify-between border-b-2 border-brand pb-4">
       <div className="flex items-center gap-3">
-        {org?.logoUrl ? <img src={org.logoUrl} alt="" className="h-12 w-12 object-contain" /> : <img src="/images/ICONE.png" alt="" className="h-12 w-12" />}
+        {org?.logoUrl ? <img src={org.logoUrl} alt="" className="h-12 w-12 object-contain" /> : <img src={asset('images/ICONE.png')} alt="" className="h-12 w-12" />}
         <div>
           <p className="font-display text-lg font-black">{org?.nom}</p>
           {org?.rna && <p className="text-xs text-slate-500">RNA {org.rna}</p>}

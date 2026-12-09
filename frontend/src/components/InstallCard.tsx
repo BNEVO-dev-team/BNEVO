@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../ui/kit';
+import { asset } from '../utils/asset';
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -36,7 +37,7 @@ export const InstallCard = () => {
 
   return (
     <div className="flex gap-4 rounded-3xl bg-brand-soft p-5">
-      <img src="/images/ICONE.png" alt="" className="h-14 w-14 shrink-0 rounded-2xl" />
+      <img src={asset('images/ICONE.png')} alt="" className="h-14 w-14 shrink-0 rounded-2xl" />
       <div>
         <p className="font-display text-lg font-bold">Ajoutez BNEVO à votre écran d'accueil</p>
         <p className="mt-1 text-sm text-slate-700">

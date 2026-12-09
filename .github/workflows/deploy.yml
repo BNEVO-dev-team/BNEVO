@@ -2,7 +2,9 @@ name: Deploy React App to Pages
 
 on:
   push:
-    branches: ["main"] # Vérifie si ta branche principale s'appelle "main" ou "master"
+    branches: ["main"]
+  # Permet aussi de relancer le déploiement à la main depuis l'onglet Actions
+  workflow_dispatch:
 
 # Donne les permissions nécessaires au GITHUB_TOKEN
 permissions:
@@ -25,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json # Indique où est le lockfile
 
@@ -35,6 +37,15 @@ jobs:
 
       - name: Build
         run: npm run build
+        working-directory: ./frontend
+        env:
+          # Le site est servi sous https://bnevo-dev-team.github.io/BNEVO/
+          BASE_PATH: /BNEVO/
+
+      # GitHub Pages ne connaît pas les routes de l'application : une URL comme /BNEVO/i/NOEL-2026
+      # renverrait une 404. Sa page 404 est donc l'application elle-même, qui affiche la bonne route.
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
         working-directory: ./frontend
 
       - name: Upload artifact
