@@ -26,7 +26,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         - Un créneau peut exiger des compétences (`Shift.requiredSkills`). Un bénévole n'y est éligible que si chacune est **validée** et **non expirée** (EF-13).
         - Les bénévoles déclarent leurs compétences via `VolunteerSkill`.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'organization', description: 'Organisation propriétaire du référentiel. Fixée à la création. Front : `orgId`.')]

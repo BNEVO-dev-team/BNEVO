@@ -66,8 +66,7 @@ final class MembershipApiTest extends BnevoApiTestCase
     {
         $organization = $this->createOrganization();
         $skill = $this->save(new Skill($organization, 'PSC1'));
-        $user = $this->createUser();
-        $payload = ['user' => $this->iri($user), 'skill' => $this->iri($skill)];
+        $payload = ['user' => $this->iri($this->me), 'skill' => $this->iri($skill)];
 
         $this->post('/api/volunteer_skills', $payload);
         self::assertResponseStatusCodeSame(201);
@@ -83,7 +82,7 @@ final class MembershipApiTest extends BnevoApiTestCase
         $organization = $this->createOrganization();
         $skill = $this->save((new Skill($organization, 'PSC1'))->setHasExpiry(true));
 
-        $this->post('/api/volunteer_skills', ['user' => $this->iri($this->createUser()), 'skill' => $this->iri($skill), 'status' => 'validated', 'expiresAt' => '2020-01-01T00:00:00+00:00']);
+        $this->post('/api/volunteer_skills', ['user' => $this->iri($this->me), 'skill' => $this->iri($skill), 'status' => 'validated', 'expiresAt' => '2020-01-01T00:00:00+00:00']);
 
         self::assertResponseStatusCodeSame(201);
         self::assertJsonContains(['status' => 'validated', 'expired' => true]);

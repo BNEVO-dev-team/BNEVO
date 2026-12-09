@@ -3,11 +3,15 @@
 namespace App\Entity;
 
 use App\Repository\ActionTokenRepository;
+use App\Security\SecretToken;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Jeton d'action à usage unique (page d'action ouverte depuis une notification, un email ou un SMS) :
  * confirmation d'une affectation ou réponse à une demande de remplacement.
+ *
+ * Seule l'empreinte du jeton est stockée (colonne « token ») ; le jeton en clair n'est disponible
+ * qu'à la création, pour être placé dans le lien envoyé.
  */
 #[ORM\Entity(repositoryClass: ActionTokenRepository::class)]
 class ActionToken
@@ -16,8 +20,11 @@ class ActionToken
     public const string TYPE_REPLACEMENT = 'remplacement';
 
     #[ORM\Id]
-    #[ORM\Column(length: 64)]
-    private string $token;
+    #[ORM\Column(name: 'token', length: 64)]
+    private string $tokenHash;
+
+    /** Jeton en clair, jamais persisté. */
+    private ?string $plainToken = null;
 
     /** confirmation | remplacement */
     #[ORM\Column(length: 20)]
@@ -43,7 +50,9 @@ class ActionToken
 
     private function __construct(string $type, User $user, \DateTimeImmutable $expiresAt)
     {
-        $this->token = bin2hex(random_bytes(32));
+        $secret = SecretToken::generate();
+        $this->tokenHash = $secret->hash;
+        $this->plainToken = $secret->plain;
         $this->type = $type;
         $this->user = $user;
         $this->expiresAt = $expiresAt;
@@ -82,9 +91,15 @@ class ActionToken
         $this->usedAt = new \DateTimeImmutable();
     }
 
-    public function getToken(): string
+    public function getTokenHash(): string
     {
-        return $this->token;
+        return $this->tokenHash;
+    }
+
+    /** Jeton en clair : disponible uniquement sur l'instance qui vient d'être créée. */
+    public function getPlainToken(): ?string
+    {
+        return $this->plainToken;
     }
 
     public function getType(): string

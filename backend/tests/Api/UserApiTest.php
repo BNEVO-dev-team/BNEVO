@@ -25,7 +25,7 @@ final class UserApiTest extends BnevoApiTestCase
 
     public function testDuplicatesFromGettersAreNotExposed(): void
     {
-        $data = $this->get($this->iri($this->createUser()))->toArray();
+        $data = $this->get($this->iri($this->me))->toArray();
 
         self::assertArrayHasKey('isAdult', $data);
         self::assertArrayNotHasKey('adult', $data);
@@ -60,7 +60,7 @@ final class UserApiTest extends BnevoApiTestCase
 
     public function testMinorWithParentalConsent(): void
     {
-        $user = $this->createUser();
+        $user = $this->me;
 
         $this->patch($this->iri($user), [
             'isAdult' => false,
@@ -73,7 +73,7 @@ final class UserApiTest extends BnevoApiTestCase
 
     public function testDeletedFlagIsReadOnly(): void
     {
-        $user = $this->createUser();
+        $user = $this->me;
 
         $this->patch($this->iri($user), ['deleted' => true, 'createdAt' => '2000-01-01T00:00:00+00:00']);
 
@@ -84,7 +84,7 @@ final class UserApiTest extends BnevoApiTestCase
 
     public function testDeleteIsNotExposed(): void
     {
-        $this->delete($this->iri($this->createUser()));
+        $this->delete($this->iri($this->me));
 
         self::assertResponseStatusCodeSame(405);
     }

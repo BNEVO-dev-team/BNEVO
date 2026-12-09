@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
 
         Lecture seule : créée par le serveur (proposition de créneau, rappel de confirmation, désistement, sollicitation de remplacement, validation…). Le passage à « lue » se fera par une opération dédiée *(à implémenter, `Notification::markAsRead()`)*.
         MD,
-    operations: [new Get(), new GetCollection()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'user', description: 'Destinataire. Front : `userId`.')]

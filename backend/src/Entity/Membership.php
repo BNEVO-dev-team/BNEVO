@@ -32,13 +32,14 @@ use Symfony\Component\Uid\Uuid;
         - Un bénévole qui s'inscrit à un créneau d'une organisation dont il n'est pas membre y devient `volunteer` *(à implémenter)*.
         - Plafond de l'abonnement : un nouveau `volunteer` est refusé quand le nombre de bénévoles actifs est atteint *(à implémenter : `Organization::checkVolunteerLimit()` existe mais n'est pas appelée)*.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'user', description: 'Utilisateur. Fixé à la création. Front : `userId`.')]
 #[ApiProperty(property: 'organization', description: 'Organisation. Fixée à la création. Front : `orgId`.')]
 #[ApiProperty(property: 'role', description: 'Rôle dans l\'organisation : `organizer`, `team_lead`, `volunteer` ou `observer`. Front : `organisateur`, `chef_pole`, `benevole`, `observateur`.')]
 #[ApiProperty(property: 'team', description: 'Pôle : celui que dirige un chef de pôle, ou le pôle de rattachement d\'un bénévole. Front : `poleId`.')]
+#[ApiProperty(property: 'organizer', readable: false, writable: false)] // déduit de isOrganizer(), usage interne
 class Membership
 {
     #[ORM\Id]
@@ -68,6 +69,15 @@ class Membership
         $this->organization = $organization;
         $this->role = $role;
         $this->team = $team;
+
+        // Les deux côtés de l'association restent cohérents en mémoire (droits, plafond de bénévoles).
+        $user->getMemberships()->add($this);
+        $organization->getMemberships()->add($this);
+    }
+
+    public function isOrganizer(): bool
+    {
+        return Role::Organizer === $this->role;
     }
 
     public function getId(): Uuid

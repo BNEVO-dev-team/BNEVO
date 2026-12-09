@@ -2,6 +2,8 @@
 
 namespace App\Tests\Api;
 
+use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
+
 /**
  * Garde-fous sur la documentation OpenAPI : toute ressource et tout champ exposés sont décrits,
  * et les données sensibles (jetons, sessions) ne sont pas exposées.
@@ -77,6 +79,31 @@ final class DocumentationTest extends BnevoApiTestCase
         $organization = $this->properties($this->openApi['components']['schemas']['Organization']);
 
         self::assertTrue($organization['subscription']['readOnly'] ?? false, 'L\'abonnement doit être en lecture seule.');
+    }
+
+    /**
+     * Sécurité par défaut : toute opération exposée déclare explicitement qui y a droit.
+     * Une ressource ajoutée sans règle fait échouer ce test.
+     */
+    public function testEveryOperationDeclaresItsSecurity(): void
+    {
+        /** Opérations publiques assumées. */
+        $public = ['App\Entity\User::_api_/users{._format}_post'];
+
+        $factory = static::getContainer()->get(ResourceMetadataCollectionFactoryInterface::class);
+        $missing = [];
+        foreach (self::RESOURCES as $resource) {
+            foreach ($factory->create("App\\Entity\\$resource") as $metadata) {
+                foreach ($metadata->getOperations() ?? [] as $name => $operation) {
+                    $id = "App\\Entity\\$resource::$name";
+                    if (null === $operation->getSecurity() && null === $operation->getSecurityPostDenormalize() && !\in_array($id, $public, true)) {
+                        $missing[] = $id;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], $missing, 'Opérations sans règle de sécurité.');
     }
 
     public function testSwaggerUiIsServed(): void

@@ -41,7 +41,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         - **Mode d'inscription** : `open` (le bénévole s'inscrit lui-même, EF-12) ou `by_proposal` (le bénévole déclare ses disponibilités et l'organisation lui propose des créneaux).
         - **Duplication** (EF-11) : copie en brouillon décalée de N jours, avec créneaux et points d'action, sans affectations ni documents *(opération à implémenter, `Event::duplicate()`)*.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'organization', description: 'Organisation qui organise. Fixée à la création. Front : `orgId`.')]

@@ -5,6 +5,7 @@ namespace App\Tests\Api;
 use App\Entity\Assignment;
 use App\Entity\ReplacementRequest;
 use App\Entity\Shift;
+use App\Entity\User;
 use App\Enum\AssignmentStatus;
 use App\Enum\Channel;
 use App\Enum\WithdrawalReason;
@@ -22,7 +23,7 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
 
     public function testRegisterAVolunteer(): void
     {
-        $user = $this->createUser();
+        $user = $this->volunteer();
 
         $this->post('/api/assignments', ['shift' => $this->iri($this->shift), 'volunteer' => $this->iri($user)]);
 
@@ -34,7 +35,7 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
 
     public function testUnknownSourceIsRejected(): void
     {
-        $response = $this->post('/api/assignments', ['shift' => $this->iri($this->shift), 'volunteer' => $this->iri($this->createUser()), 'source' => 'piratage']);
+        $response = $this->post('/api/assignments', ['shift' => $this->iri($this->shift), 'volunteer' => $this->iri($this->volunteer()), 'source' => 'piratage']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertArrayHasKey('source', $this->violations($response));
@@ -44,7 +45,7 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
     {
         $this->post('/api/assignments', [
             'shift' => $this->iri($this->shift),
-            'volunteer' => $this->iri($this->createUser()),
+            'volunteer' => $this->iri($this->volunteer()),
             'confirmedAt' => '2027-01-01T00:00:00+00:00',
             'arrivedAt' => '2027-01-01T00:00:00+00:00',
         ]);
@@ -57,7 +58,7 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
 
     public function testNoUpdateOrDeleteOnAssignments(): void
     {
-        $assignment = $this->save(new Assignment($this->shift, $this->createUser()));
+        $assignment = $this->save(new Assignment($this->shift, $this->volunteer()));
 
         $this->patch($this->iri($assignment), ['status' => 'present']);
         self::assertResponseStatusCodeSame(405);
@@ -68,7 +69,7 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
 
     public function testAssignmentsAppearOnTheShift(): void
     {
-        $assignment = $this->save(new Assignment($this->shift, $this->createUser()));
+        $assignment = $this->save(new Assignment($this->shift, $this->volunteer()));
         $this->em()->clear();
 
         $data = $this->get($this->iri($this->shift))->toArray();
@@ -110,5 +111,14 @@ final class AssignmentAndReplacementApiTest extends BnevoApiTestCase
 
         $this->post('/api/solicitations', []);
         self::assertResponseStatusCodeSame(405);
+    }
+
+    /** Bénévole membre de l'organisation du créneau (condition pour y être inscrit). */
+    private function volunteer(): User
+    {
+        $user = $this->createUser();
+        $this->join($user, $this->managed($this->shift)->getEvent()->getOrganization());
+
+        return $user;
     }
 }

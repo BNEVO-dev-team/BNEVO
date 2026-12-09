@@ -22,7 +22,7 @@ use Symfony\Component\Uid\Uuid;
 
         Créé à la connexion. L'utilisateur voit la liste de ses appareils et peut en retirer un (`DELETE`). Fermer les sessions de cet appareil en même temps est *à implémenter* : aujourd'hui elles restent ouvertes, sans appareil.
         MD,
-    operations: [new Get(), new GetCollection(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'user', description: 'Propriétaire du compte.')]

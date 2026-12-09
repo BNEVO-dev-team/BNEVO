@@ -27,7 +27,7 @@ use Symfony\Component\Uid\Uuid;
         - Une seule réponse par bénévole et par événement (`422` sinon). Non modifiable.
         - La note moyenne alimente le tableau d'impact de l'organisation (EF-28).
         MD,
-    operations: [new Get(), new GetCollection(), new Post()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'event', description: 'Événement évalué. Front : `evenementId`.')]

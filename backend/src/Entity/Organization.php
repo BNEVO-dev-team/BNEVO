@@ -12,6 +12,7 @@ use App\Entity\Embeddable\Subscription;
 use App\Enum\Role;
 use App\Enum\Tier;
 use App\Repository\OrganizationRepository;
+use App\State\OrganizationCreationProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -29,7 +30,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         - L'abonnement (`subscription`) fixe le plafond de bénévoles actifs et le quota de SMS. Il est en lecture seule.
         - Plafond atteint : l'ajout d'un bénévole est refusé *(à implémenter)*. Un plafond à `0` signifie « illimité ».
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)", processor: OrganizationCreationProcessor::class), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'name', description: "Nom de l'organisation. Front : `nom`.", example: 'Festival des Lumières')]

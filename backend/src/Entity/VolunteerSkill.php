@@ -30,12 +30,17 @@ use Symfony\Component\Uid\Uuid;
         - Cycle : `declared` (déclarée) → `pending` (justificatif déposé) → `validated` ou `rejected` par l'organisateur. Le bénévole est notifié du résultat *(à implémenter)*.
         - Seule une compétence **validée** et **non expirée** rend le bénévole éligible aux créneaux qui l'exigent (EF-13).
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'user', description: 'Bénévole. Fixé à la création.')]
 #[ApiProperty(property: 'skill', description: 'Compétence du référentiel. Fixée à la création. Front : `competenceId`.')]
-#[ApiProperty(property: 'status', description: 'État de validation : `declared`, `pending`, `validated` ou `rejected`. Front : `declaree`, `en_attente`, `validee`, `refusee`.')]
+#[ApiProperty(
+    property: 'status',
+    description: 'État de validation : `declared`, `pending`, `validated` ou `rejected`. Le bénévole ne peut choisir que `declared` ou `pending` ; valider ou refuser est réservé à un organisateur (`403` sinon). Front : `declaree`, `en_attente`, `validee`, `refusee`.',
+    securityPostDenormalize: "is_granted('VALIDATE', object) or object.getStatus().value in ['declared', 'pending'] or (previous_object ? previous_object.getStatus() == object.getStatus() : false)",
+    extraProperties: ['throw_on_access_denied' => true],
+)]
 #[ApiProperty(property: 'proofName', description: 'Nom du justificatif déposé. Front : `justificatifNom`.')]
 #[ApiProperty(property: 'proofUrl', description: 'URL du justificatif déposé. Front : `justificatifUrl`.')]
 #[ApiProperty(property: 'expiresAt', description: "Date d'expiration, pour les compétences qui expirent (`Skill.hasExpiry`). Front : `expireLe`.")]

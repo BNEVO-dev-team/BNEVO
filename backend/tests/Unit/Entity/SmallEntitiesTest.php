@@ -17,6 +17,7 @@ use App\Entity\Session;
 use App\Entity\Skill;
 use App\Entity\Team;
 use App\Entity\User;
+use App\Security\SecretToken;
 use App\Entity\VolunteerSkill;
 use App\Enum\AssignmentStatus;
 use App\Enum\NotificationType;
@@ -126,7 +127,10 @@ final class SmallEntitiesTest extends TestCase
     {
         $link = new LoginLink(new User('A', 'B'), new \DateTimeImmutable('+15 minutes'));
 
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $link->getToken());
+        // Seule l'empreinte du jeton est conservée ; le jeton en clair n'existe que sur l'instance créée.
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', (string) $link->getPlainToken());
+        self::assertSame(SecretToken::hash((string) $link->getPlainToken()), $link->getTokenHash());
+        self::assertNotSame($link->getPlainToken(), $link->getTokenHash());
         self::assertTrue($link->isValid());
 
         $link->consume();
@@ -175,7 +179,8 @@ final class SmallEntitiesTest extends TestCase
         self::assertSame($user, $token->getUser());
         self::assertSame($request, $token->getRequest());
         self::assertNull($token->getAssignment());
-        self::assertNotSame($token->getToken(), ActionToken::forReplacement($request, $user, new \DateTimeImmutable('+30 minutes'))->getToken());
+        self::assertNotSame($token->getTokenHash(), ActionToken::forReplacement($request, $user, new \DateTimeImmutable('+30 minutes'))->getTokenHash());
+        self::assertSame(SecretToken::hash((string) $token->getPlainToken()), $token->getTokenHash());
     }
 
     public function testSessionExpiry(): void
@@ -186,6 +191,7 @@ final class SmallEntitiesTest extends TestCase
 
         self::assertFalse($session->isExpired(new \DateTimeImmutable('2027-01-01 11:59')));
         self::assertTrue($session->isExpired(new \DateTimeImmutable('2027-01-01 12:00')));
+        self::assertSame(SecretToken::hash((string) $session->getPlainToken()), $session->getTokenHash());
         self::assertFalse($session->isTwoFactorPassed());
     }
 

@@ -45,7 +45,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
         **Pointage** (EF-21) : le jour J, un QR code propre au créneau sert au pointage d'arrivée et de départ (`Shift::generateQrCode()`).
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch(), new Delete()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)"), new Delete(security: "is_granted('DELETE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'event', description: 'Événement. Fixé à la création. Front : `evenementId`.')]

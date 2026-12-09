@@ -8,7 +8,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 {
     public function testRecurringSlot(): void
     {
-        $user = $this->createUser();
+        $user = $this->me;
 
         $response = $this->post('/api/recurring_slots', ['user' => $this->iri($user), 'weekday' => 6, 'start' => '09:00', 'end' => '18:00']);
 
@@ -22,7 +22,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testRecurringSlotEndMustBeAfterStart(): void
     {
-        $response = $this->post('/api/recurring_slots', ['user' => $this->iri($this->createUser()), 'weekday' => 1, 'start' => '18:00', 'end' => '09:00']);
+        $response = $this->post('/api/recurring_slots', ['user' => $this->iri($this->me), 'weekday' => 1, 'start' => '18:00', 'end' => '09:00']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['end' => 'La fin de la plage doit être après son début.'], $this->violations($response));
@@ -30,7 +30,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testRecurringSlotTimeFormat(): void
     {
-        $user = $this->iri($this->createUser());
+        $user = $this->iri($this->me);
 
         $response = $this->post('/api/recurring_slots', ['user' => $user, 'weekday' => 1, 'start' => '9h', 'end' => '12:00']);
         self::assertResponseStatusCodeSame(422);
@@ -43,7 +43,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testRecurringSlotWeekdayOutOfRange(): void
     {
-        $this->post('/api/recurring_slots', ['user' => $this->iri($this->createUser()), 'weekday' => 7, 'start' => '09:00', 'end' => '12:00']);
+        $this->post('/api/recurring_slots', ['user' => $this->iri($this->me), 'weekday' => 7, 'start' => '09:00', 'end' => '12:00']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonContains(['detail' => 'Le jour doit être compris entre 0 (dimanche) et 6 (samedi).']);
@@ -51,7 +51,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testRecurringSlotWeekdayOutOfRangeOnPatch(): void
     {
-        $response = $this->post('/api/recurring_slots', ['user' => $this->iri($this->createUser()), 'weekday' => 1, 'start' => '09:00', 'end' => '12:00']);
+        $response = $this->post('/api/recurring_slots', ['user' => $this->iri($this->me), 'weekday' => 1, 'start' => '09:00', 'end' => '12:00']);
 
         $this->patch($response->toArray()['@id'], ['weekday' => -1]);
 
@@ -60,7 +60,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testAvailabilityException(): void
     {
-        $response = $this->post('/api/availability_exceptions', ['user' => $this->iri($this->createUser()), 'date' => '2027-12-24', 'note' => 'Réveillon']);
+        $response = $this->post('/api/availability_exceptions', ['user' => $this->iri($this->me), 'date' => '2027-12-24', 'note' => 'Réveillon']);
 
         self::assertResponseStatusCodeSame(201);
         self::assertJsonContains(['note' => 'Réveillon']);
@@ -72,7 +72,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testAvailabilityByEventOnTheUser(): void
     {
-        $user = $this->createUser();
+        $user = $this->me;
 
         $this->patch($this->iri($user), ['availabilityByEvent' => ['event-1' => ['shift-1', 'shift-2']]]);
 
@@ -82,7 +82,7 @@ final class AvailabilityApiTest extends BnevoApiTestCase
 
     public function testDevicesCanBeListedAndRemovedButNotCreated(): void
     {
-        $device = $this->save(new Device($this->createUser(), 'Chrome · Android'));
+        $device = $this->save(new Device($this->managed($this->me), 'Chrome · Android'));
 
         $data = $this->get($this->iri($device))->toArray();
         self::assertSame('Chrome · Android', $data['label']);

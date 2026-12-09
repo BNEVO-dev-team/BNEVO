@@ -35,7 +35,7 @@ use Symfony\Component\Uid\Uuid;
         6. **Escalade** (RG-07) : après 3 vagues sans succès, faute de candidat ou à H-1, la demande passe `escalated`, les sollicitations sans réponse expirent et les responsables doivent remplacer à la main.
         7. **Abandon** (RG-08) : au début du créneau, une demande encore `in_progress` passe `abandoned` ; les sollicitations sans réponse expirent.
         MD,
-    operations: [new Get(), new GetCollection()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'shift', description: 'Créneau à pourvoir. Front : `creneauId`.')]

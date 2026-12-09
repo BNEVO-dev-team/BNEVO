@@ -16,6 +16,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -34,30 +35,44 @@ use Symfony\Component\Validator\Constraints as Assert;
         - Anonymisation automatique après `Organization.retentionMonths` mois sans participation (EF-35) *(à implémenter)*.
         - Disponibilités (EF-07) : plages récurrentes (`RecurringSlot`), jours d'exception (`AvailabilityException`) et créneaux choisis par événement (`availabilityByEvent`). Sans plage déclarée, le bénévole est considéré disponible.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(), new Patch(security: "is_granted('EDIT', object) or is_granted('VALIDATE', object)", securityPostDenormalize: "is_granted('EDIT', object) or is_granted('VALIDATE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
-#[ApiProperty(property: 'firstName', description: 'Prénom. Front : `prenom`.', example: 'Camille')]
-#[ApiProperty(property: 'lastName', description: 'Nom. Front : `nom`.', example: 'Martin')]
-#[ApiProperty(property: 'email', description: 'Email, unique. Facultatif si un mobile est renseigné.', example: 'camille.martin@example.org')]
-#[ApiProperty(property: 'mobile', description: 'Téléphone mobile (rappels et sollicitations par SMS). Visible du chef de pôle seulement de J-1 à 2 h après la fin de l\'événement (RGPD) *(à implémenter)*.', example: '+33612345678')]
-#[ApiProperty(property: 'mobileVerified', description: 'Le mobile a été vérifié par code. Front : `mobileVerifie`.')]
-#[ApiProperty(property: 'isAdult', description: 'Majeur ou non ; aucune date de naissance n\'est collectée (EF-05). Front : `majeur`.')]
-#[ApiProperty(property: 'avatarUrl', description: 'URL de la photo de profil.')]
-#[ApiProperty(property: 'twoFactorEnabled', description: 'Double authentification activée (obligatoire pour un organisateur, EF-04). Front : `deuxFacteurs`.')]
+#[ApiProperty(property: 'firstName', description: 'Prénom. Front : `prenom`.', example: 'Camille', securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'lastName', description: 'Nom. Front : `nom`.', example: 'Martin', securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'email', description: 'Email, unique (enregistré en minuscules). Facultatif si un mobile est renseigné. Visible seulement de la personne et de l\'encadrement (organisateurs, chefs de pôle) de ses organisations.', example: 'camille.martin@example.org', security: "object == null or is_granted('VIEW_CONTACT', object)", securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'mobile', description: 'Téléphone mobile (rappels et sollicitations par SMS). Visible seulement de la personne et de l\'encadrement (organisateurs, chefs de pôle) de ses organisations ; restriction du chef de pôle à la période J-1 / fin + 2 h (RGPD) *(à implémenter)*.', example: '+33612345678', security: "object == null or is_granted('VIEW_CONTACT', object)", securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'mobileVerified', description: 'Le mobile a été vérifié par code. Lecture seule (vérification par code *à implémenter*). Front : `mobileVerifie`.', writable: false)]
+#[ApiProperty(property: 'isAdult', description: 'Majeur ou non ; aucune date de naissance n\'est collectée (EF-05). Front : `majeur`.', securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'avatarUrl', description: 'URL de la photo de profil.', securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
+#[ApiProperty(property: 'twoFactorEnabled', description: 'Double authentification activée (obligatoire pour un organisateur, EF-04). Lecture seule : l\'activation passera par une procédure dédiée *(à implémenter)*. Front : `deuxFacteurs`.', writable: false)]
 #[ApiProperty(property: 'createdAt', description: 'Date de création du compte. Front : `creeLe`.')]
-#[ApiProperty(property: 'lastParticipationAt', description: 'Dernier pointage d\'arrivée. Point de départ du délai d\'anonymisation (EF-35). Front : `derniereParticipation`.')]
+#[ApiProperty(property: 'lastParticipationAt', description: 'Dernier pointage d\'arrivée. Point de départ du délai d\'anonymisation (EF-35). Lecture seule. Front : `derniereParticipation`.', writable: false)]
 #[ApiProperty(property: 'deleted', description: 'Compte supprimé (anonymisé). Front : `supprime`.')]
-#[ApiProperty(property: 'parentalConsent', description: 'Autorisation parentale (mineurs uniquement) ; `null` si aucune n\'a été déposée. Front : `autorisationParentale`.')]
-#[ApiProperty(property: 'availabilityByEvent', description: 'Créneaux pour lesquels le bénévole se déclare disponible, par événement en mode `by_proposal` : `{ "<eventId>": ["<shiftId>", …] }`. Front : `disponibilites.parEvenement`.')]
+#[ApiProperty(
+    property: 'parentalConsent',
+    description: 'Autorisation parentale (mineurs uniquement) ; `null` si aucune n\'a été déposée. Le mineur la dépose (`status` `declared` ou `pending`) ; seul un organisateur d\'une de ses organisations peut la valider ou la refuser (`403` sinon). Front : `autorisationParentale`.',
+    securityPostDenormalize: "is_granted('VALIDATE', object) or object.getParentalConsent() == null or object.getParentalConsent().getStatus() == null or object.getParentalConsent().getStatus().value in ['declared', 'pending'] or (previous_object and previous_object.getParentalConsent() ? previous_object.getParentalConsent().getStatus() == object.getParentalConsent().getStatus() : false)",
+    extraProperties: ['throw_on_access_denied' => true],
+)]
+#[ApiProperty(property: 'availabilityByEvent', description: 'Créneaux pour lesquels le bénévole se déclare disponible, par événement en mode `by_proposal` : `{ "<eventId>": ["<shiftId>", …] }`. Front : `disponibilites.parEvenement`.', securityPostDenormalize: self::SELF_ONLY, extraProperties: self::DENY_LOUDLY)]
 #[ApiProperty(property: 'memberships', description: 'Organisations dont l\'utilisateur est membre, avec son rôle.')]
 #[ApiProperty(property: 'volunteerSkills', description: 'Compétences déclarées. Front : `competences`.')]
 #[ApiProperty(property: 'recurringSlots', description: 'Plages de disponibilité récurrentes. Front : `disponibilites.recurrentes`.')]
 #[ApiProperty(property: 'availabilityExceptions', description: 'Jours d\'indisponibilité. Front : `disponibilites.exceptions`.')]
 #[ApiProperty(property: 'devices', description: 'Appareils connectés au compte.')]
 #[ApiProperty(property: 'adult', readable: false, writable: false)] // doublon de isAdult déduit du getter isAdult()
-class User
+#[ApiProperty(property: 'roles', readable: false, writable: false)] // technique (sécurité Symfony)
+#[ApiProperty(property: 'userIdentifier', readable: false, writable: false)] // technique (sécurité Symfony)
+class User implements UserInterface
 {
+    /**
+     * Champs d'identité : seule la personne les modifie (un organisateur qui valide une autorisation parentale
+     * ne peut pas, par exemple, changer l'email et détourner ainsi le lien de connexion). Libres à la création.
+     */
+    private const string SELF_ONLY = "previous_object == null or is_granted('EDIT', object)";
+    private const array DENY_LOUDLY = ['throw_on_access_denied' => true];
+
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
@@ -226,6 +241,32 @@ class User
         return $this->id;
     }
 
+    /**
+     * Pas de rôle global : les droits dépendent du rôle dans chaque organisation (Membership),
+     * évalués par App\Security\Voter\OrganizationVoter.
+     */
+    public function getRoles(): array
+    {
+        return ['ROLE_USER'];
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return $this->id->toRfc4122();
+    }
+
+    /** Membership de l'utilisateur dans l'organisation donnée, ou null s'il n'en est pas membre. */
+    public function getMembershipIn(Organization $organization): ?Membership
+    {
+        foreach ($this->memberships as $membership) {
+            if ($membership->getOrganization() === $organization) {
+                return $membership;
+            }
+        }
+
+        return null;
+    }
+
     public function getFirstName(): string
     {
         return $this->firstName;
@@ -257,7 +298,8 @@ class User
 
     public function setEmail(?string $email): static
     {
-        $this->email = $email;
+        // En minuscules : l'unicité et la connexion par email ne dépendent pas de la casse.
+        $this->email = null === $email ? null : mb_strtolower(trim($email));
 
         return $this;
     }
@@ -269,9 +311,15 @@ class User
 
     public function setMobile(?string $mobile): static
     {
-        $this->mobile = $mobile;
+        $this->mobile = null === $mobile ? null : self::normalizeMobile($mobile);
 
         return $this;
+    }
+
+    /** Mobile stocké sans espaces ni séparateurs, pour être retrouvé à la connexion. */
+    public static function normalizeMobile(string $mobile): string
+    {
+        return preg_replace('/[\s.-]+/', '', $mobile);
     }
 
     public function isMobileVerified(): bool

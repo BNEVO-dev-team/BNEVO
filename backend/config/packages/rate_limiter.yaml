@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    # Limites contre l'abus des points de connexion (envoi massif d'emails, devinette de jetons).
+    rate_limiter:
+        # Demandes de lien de connexion, par adresse IP
+        login_link_ip:
+            policy: sliding_window
+            limit: 10
+            interval: '15 minutes'
+        # Demandes de lien de connexion, par compte visé (évite d'inonder une boîte mail)
+        login_link_identifier:
+            policy: sliding_window
+            limit: 3
+            interval: '15 minutes'
+        # Échanges de jeton contre une session, par adresse IP
+        open_session_ip:
+            policy: sliding_window
+            limit: 20
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # En mémoire : chaque test repart de compteurs vides.
+                cache.rate_limiter:
+                    adapter: cache.adapter.array

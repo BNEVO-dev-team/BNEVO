@@ -29,16 +29,21 @@ use Symfony\Component\Validator\Constraints as Assert;
         - Modération : un responsable peut masquer un message (`hidden`). Il reste en base mais n'est plus affiché.
         - Le texte n'est pas modifiable après envoi.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'event', description: 'Événement. Front : `evenementId`.')]
 #[ApiProperty(property: 'team', description: 'Canal du pôle ; `null` = canal général. Front : `poleId`.')]
-#[ApiProperty(property: 'author', description: 'Auteur. Front : `auteurId`.')]
+#[ApiProperty(property: 'author', description: 'Auteur : obligatoirement l\'utilisateur connecté (`403` sinon). Fixé à la création. Front : `auteurId`.')]
 #[ApiProperty(property: 'text', description: 'Contenu du message. Front : `texte`.')]
 #[ApiProperty(property: 'photoUrl', description: 'URL d\'une photo jointe.')]
 #[ApiProperty(property: 'sentAt', description: "Date d'envoi. Front : `date`.")]
-#[ApiProperty(property: 'hidden', description: 'Masqué par la modération. Front : `masque`.')]
+#[ApiProperty(
+    property: 'hidden',
+    description: 'Masqué par la modération : seuls un organisateur ou le chef du pôle concerné peuvent le changer (`403` sinon). Un message masqué reste visible de son auteur et des modérateurs. Front : `masque`.',
+    securityPostDenormalize: "is_granted('MODERATE', object) or object.isHidden() == (previous_object ? previous_object.isHidden() : false)",
+    extraProperties: ['throw_on_access_denied' => true],
+)]
 class Message
 {
     #[ORM\Id]

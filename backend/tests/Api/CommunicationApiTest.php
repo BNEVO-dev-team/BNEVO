@@ -59,7 +59,7 @@ final class CommunicationApiTest extends BnevoApiTestCase
         $organization = $this->createOrganization();
         $event = $this->createEvent($organization);
         $team = $this->createTeam($organization);
-        $author = $this->createUser();
+        $author = $this->me;
 
         $response = $this->post('/api/messages', ['event' => $this->iri($event), 'team' => $this->iri($team), 'author' => $this->iri($author), 'text' => 'Besoin de monnaie à la buvette']);
         self::assertResponseStatusCodeSame(201);
@@ -74,7 +74,7 @@ final class CommunicationApiTest extends BnevoApiTestCase
     {
         $organization = $this->createOrganization();
 
-        $response = $this->post('/api/messages', ['event' => $this->iri($this->createEvent($organization)), 'author' => $this->iri($this->createUser()), 'text' => '']);
+        $response = $this->post('/api/messages', ['event' => $this->iri($this->createEvent($organization)), 'author' => $this->iri($this->me), 'text' => '']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertArrayHasKey('text', $this->violations($response));
@@ -91,7 +91,7 @@ final class CommunicationApiTest extends BnevoApiTestCase
 
     public function testNotificationsAreReadOnly(): void
     {
-        $notification = $this->save(new Notification($this->createUser(), 'Confirmez votre présence', 'Fête · Caisse', NotificationType::Action, '/a/token'));
+        $notification = $this->save(new Notification($this->managed($this->me), 'Confirmez votre présence', 'Fête · Caisse', NotificationType::Action, '/a/token'));
 
         $this->get($this->iri($notification));
         self::assertResponseIsSuccessful();
@@ -104,7 +104,7 @@ final class CommunicationApiTest extends BnevoApiTestCase
     public function testSatisfactionResponse(): void
     {
         $event = $this->createEvent($this->createOrganization());
-        $user = $this->createUser();
+        $user = $this->me;
         $payload = ['event' => $this->iri($event), 'user' => $this->iri($user), 'rating' => 5, 'wouldReturn' => 'peut_etre', 'comment' => 'Top'];
 
         $this->post('/api/satisfaction_responses', $payload);
@@ -118,7 +118,7 @@ final class CommunicationApiTest extends BnevoApiTestCase
 
     public function testSatisfactionRuleViolationsBecome422(): void
     {
-        $payload = ['event' => $this->iri($this->createEvent($this->createOrganization())), 'user' => $this->iri($this->createUser())];
+        $payload = ['event' => $this->iri($this->createEvent($this->createOrganization())), 'user' => $this->iri($this->me)];
 
         $this->post('/api/satisfaction_responses', $payload + ['rating' => 9, 'wouldReturn' => 'oui']);
         self::assertResponseStatusCodeSame(422);

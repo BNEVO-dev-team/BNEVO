@@ -51,12 +51,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 
         **Après un désistement** sur un créneau à venir : la première personne de la liste d'attente prend la place (`registered`) et l'affectation désistée devient `replaced` ; sinon une demande de remplacement (`ReplacementRequest`) est ouverte (EF-19) *(à implémenter)*.
         MD,
-    operations: [new Get(), new GetCollection(), new Post()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'shift', description: 'Créneau. Front : `creneauId`.')]
 #[ApiProperty(property: 'volunteer', description: 'Bénévole affecté. Front : `benevoleId`.')]
-#[ApiProperty(property: 'status', description: 'Statut : `proposed`, `registered`, `confirmed`, `at_risk`, `withdrawn`, `replaced`, `present`, `absent` (non prévenu), `waitlisted` (liste d\'attente) ou `pending` (en attente de validation). Front : `proposee`, `inscrite`, `confirmee`, `a_risque`, `desistee`, `remplacee`, `presente`, `absente`, `liste_attente`, `en_attente`.')]
+#[ApiProperty(
+    property: 'status',
+    description: 'Statut : `proposed`, `registered`, `confirmed`, `at_risk`, `withdrawn`, `replaced`, `present`, `absent` (non prévenu), `waitlisted` (liste d\'attente) ou `pending` (en attente de validation). Un bénévole qui s\'inscrit lui-même ne peut choisir que `registered` ; les autres états sont fixés par l\'organisateur ou le chef du pôle (`403` sinon). Front : `proposee`, `inscrite`, `confirmee`, `a_risque`, `desistee`, `remplacee`, `presente`, `absente`, `liste_attente`, `en_attente`.',
+    securityPostDenormalize: "is_granted('MANAGE', object) or object.getStatus().value == 'registered'",
+    extraProperties: ['throw_on_access_denied' => true],
+)]
 #[ApiProperty(property: 'source', description: 'Origine : `inscription`, `proposition`, `remplacement` ou `manuel`. Fixée à la création.')]
 #[ApiProperty(property: 'createdAt', description: 'Date de création ; ordre de priorité dans la liste d\'attente. Front : `creeLe`.')]
 #[ApiProperty(property: 'confirmedAt', description: 'Date de confirmation. Front : `confirmeeLe`.')]

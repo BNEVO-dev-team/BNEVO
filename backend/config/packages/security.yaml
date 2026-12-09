@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    # Pas de mot de passe : connexion par lien magique (EF-03), puis jeton de session opaque.
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: id
+
+    firewalls:
+        dev:
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+
+        # API : sans état, chaque requête porte « Authorization: Bearer <jeton de session> ».
+        api:
+            pattern: ^/api
+            stateless: true
+            provider: app_user_provider
+            access_token:
+                token_handler: App\Security\SessionTokenHandler
+
+        main:
+            lazy: true
+            provider: app_user_provider
+
+    # Seule la première règle correspondante s'applique.
+    # Par défaut tout /api exige une session ; les droits fins (organisation, rôle, propriété)
+    # sont ensuite vérifiés ressource par ressource (App\Security\Voter\ResourceVoter).
+    access_control:
+        # Documentation (Swagger UI, OpenAPI) et contextes JSON-LD
+        - { path: ^/api/?$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/(docs|contexts|index|errors|validation_errors|\.well-known)(/|\.|$), roles: PUBLIC_ACCESS }
+        # Connexion
+        - { path: ^/api/auth/(login-link|session)$, roles: PUBLIC_ACCESS, methods: [POST] }
+        # Création de compte (inscription d'un bénévole)
+        - { path: ^/api/users$, roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
+

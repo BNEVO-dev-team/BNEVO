@@ -5,10 +5,13 @@ namespace App\Tests\Api;
 use ApiPlatform\Test\ApiTestCase;
 use ApiPlatform\Test\Client;
 use App\Entity\Event;
+use App\Entity\Membership;
 use App\Entity\Organization;
+use App\Entity\Session;
 use App\Entity\Shift;
 use App\Entity\Team;
 use App\Entity\User;
+use App\Enum\Role;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -17,6 +20,9 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  *
  * Chaque test tourne dans une transaction annulée à la fin (dama/doctrine-test-bundle) :
  * la base de test reste vide d'un test à l'autre.
+ *
+ * Chaque test est connecté par défaut en tant que $this->me, organisateur des organisations
+ * créées avec createOrganization(). loginAs() change d'utilisateur, logout() retire le jeton.
  */
 abstract class BnevoApiTestCase extends ApiTestCase
 {
@@ -24,9 +30,47 @@ abstract class BnevoApiTestCase extends ApiTestCase
 
     protected Client $client;
 
+    /** Utilisateur connecté par défaut. */
+    protected User $me;
+
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        $this->me = $this->createUser('Moi', 'moi@test.local');
+        $this->loginAs($this->me);
+    }
+
+    /** Ouvre une session pour cet utilisateur et envoie son jeton à chaque requête suivante. */
+    protected function loginAs(User $user, ?Membership $membership = null): Session
+    {
+        $session = $this->save(new Session($this->managed($user), null !== $membership ? $this->managed($membership) : null));
+        $this->client->setDefaultOptions(self::clientOptions(['auth_bearer' => $session->getPlainToken()]));
+
+        return $session;
+    }
+
+    /** Les requêtes suivantes partent sans jeton. */
+    protected function logout(): void
+    {
+        $this->client->setDefaultOptions(self::clientOptions([]));
+    }
+
+    /**
+     * Options par défaut du client : remplacer celles de createClient() efface le Content-Type JSON-LD,
+     * on le remet.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    protected static function clientOptions(array $options): array
+    {
+        return $options + ['headers' => ['Content-Type' => 'application/ld+json']];
+    }
+
+    protected function join(User $user, Organization $organization, Role $role = Role::Volunteer, ?Team $team = null): Membership
+    {
+        return $this->save(new Membership($this->managed($user), $this->managed($organization), $role, null !== $team ? $this->managed($team) : null));
     }
 
     /** @param array<string, mixed> $json */
@@ -91,6 +135,23 @@ abstract class BnevoApiTestCase extends ApiTestCase
         return $entity;
     }
 
+    /**
+     * Version gérée par le gestionnaire d'entités courant : le noyau redémarre à chaque requête,
+     * les entités créées avant une requête sont alors détachées.
+     *
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    protected function managed(object $entity): object
+    {
+        $em = $this->em();
+
+        return $em->contains($entity) ? $entity : $em->find($entity::class, $entity->getId());
+    }
+
     protected function iri(object $entity): string
     {
         return $this->getIriFromResource($entity);
@@ -100,7 +161,10 @@ abstract class BnevoApiTestCase extends ApiTestCase
 
     protected function createOrganization(string $name = 'Festival des Lumières'): Organization
     {
-        return $this->save(new Organization($name, 'association'));
+        $organization = $this->save(new Organization($name, 'association'));
+        $this->join($this->me, $organization, Role::Organizer);
+
+        return $organization;
     }
 
     protected function createTeam(Organization $organization, string $name = 'Buvette'): Team

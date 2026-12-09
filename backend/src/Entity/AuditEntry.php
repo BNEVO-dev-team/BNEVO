@@ -23,7 +23,7 @@ use Symfony\Component\Uid\Uuid;
 
         Lecture seule et immuable. Alimenté par le serveur à chaque action notable (inscription, confirmation, désistement, pointage, vague de remplacement…) *(à implémenter)*. Une entrée sans auteur est une action du système.
         MD,
-    operations: [new Get(), new GetCollection()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'organization', description: 'Organisation. Front : `orgId`.')]

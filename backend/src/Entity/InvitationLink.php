@@ -27,7 +27,7 @@ use Symfony\Component\Validator\Constraints as Assert;
         - Avec `approvalRequired`, les inscriptions faites par ce lien restent `pending` jusqu'à validation d'un organisateur.
         - La révocation est définitive *(opération à implémenter, `InvitationLink::revoke()`)*.
         MD,
-    operations: [new Get(), new GetCollection(), new Post(), new Patch()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')"), new Post(securityPostDenormalize: "is_granted('CREATE', object)"), new Patch(security: "is_granted('EDIT', object)", securityPostDenormalize: "is_granted('EDIT', object)")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'organization', description: 'Organisation à rejoindre. Fixée à la création. Front : `orgId`.')]

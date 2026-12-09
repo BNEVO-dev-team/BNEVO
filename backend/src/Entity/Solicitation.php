@@ -26,7 +26,7 @@ use Symfony\Component\Uid\Uuid;
         - Une seule réponse possible, tant que le statut est `sent` (`409` sinon).
         - Accepter pourvoit la demande si elle est encore ouverte : premier arrivé, premier servi (RG-05).
         MD,
-    operations: [new Get(), new GetCollection()],
+    operations: [new Get(security: "is_granted('VIEW', object)"), new GetCollection(security: "is_granted('ROLE_USER')")],
 )]
 #[ApiProperty(property: 'id', description: 'Identifiant (UUID v7).')]
 #[ApiProperty(property: 'request', description: 'Demande de remplacement.')]
