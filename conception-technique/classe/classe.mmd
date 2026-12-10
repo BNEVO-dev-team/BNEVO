@@ -1,125 +1,434 @@
 classDiagram
-    class Association {
+    %% Class diagram aligned with the front-end data model (src/domain/types.ts),
+    %% itself aligned with the v2 specification.
+    %% Dates are ISO 8601 strings. Identifiers are Strings.
+
+    %% ------------------------------------------------------------ Organization
+    class Organization {
         +String id
         +String name
-        +Int maxVolunteers = 15
-        +Boolean isPremium()
+        +String type
+        +String logoUrl
+        +String rna
+        +String siren
+        +String privacyNotice
+        +Int retentionMonths = 36
+        +DateTime createdAt
+        +isPremium() Boolean
         +checkVolunteerLimit()
-        +notifyUnregisteredMembers()
-        +generateMagicLink()
+        +generateInvitationLink()
     }
 
+    class Subscription {
+        <<value>>
+        +Tier tier
+        +Int maxActiveVolunteers
+        +Int monthlySmsQuota
+        +Int smsUsedThisMonth
+    }
+
+    class Team {
+        +String id
+        +String orgId
+        +String name
+    }
+
+    class Skill {
+        +String id
+        +String orgId
+        +String name
+        +Boolean proofRequired
+        +Boolean hasExpiry
+    }
+
+    Organization "1" *-- "1" Subscription
+    Organization "1" *-- "0..*" Team : structure
+    Organization "1" *-- "0..*" Skill : catalog
+
+    %% ------------------------------------------------------------ Users
     class User {
         +String id
-        +String name
+        +String firstName
+        +String lastName
         +String email
-        +String userType
-        +String profileImagePath
+        +String mobile
+        +Boolean mobileVerified
+        +Boolean isAdult
+        +String avatarUrl
+        +Boolean twoFactorEnabled
+        +DateTime createdAt
+        +DateTime lastParticipationAt
+        +Boolean deleted
+        +deleteAccount()
+        +exportData()
     }
 
-    class Organizer {
-        +String organizerId
-        +createMission()
-        +upgradeToPremium()
-        +banVolunteer(String id)
-        +receiveAlert(String message)
-    }
-
-    class Volunteer {
-        +String volunteerId
-        +List~String~ interests
-        +Boolean isBanned
-        +register()
-        +receiveNotification(String message)
-        +withdraw()
-    }
-
-    User "1" -- "0..*" Organizer
-    User "1" -- "0..*" Volunteer
-
-    Association "1" -- "1..*" Organizer : employs / manages
-    Association "1" -- "0..*" Mission : organizes
-    Association "0..*" -- "0..*" Volunteer : member of / registered
-
-    class Mission {
-        +String id
-        +String title
-        +DateTime startDate
-        +DateTime endDate
-        +String missionRole
-        +Datetime missionStart
-        +Datetime missionEnd
-        +String currentStatus
-        +Integer minParticipants
-        +Integer maxParticipants
-        +handleWithdrawal(Volunteer v)
-    }
-
-    class VolunteerToMission {
-        +String volunteerId
-        +String missionId
-    }
-
-    Mission "1..*" -- "1..*" VolunteerToMission
-    Volunteer "1..*" -- "1..*" VolunteerToMission
-
-    class StatusUpdate {
-        +String missionId
-        +String statusTypeId
-        +Datetime update
-    }
-
-    class StatusType {
-        +String id
-        +String status
-    }
-
-    StatusUpdate "1..*" -- "1" StatusType
-    Mission "1..*" -- "1..*" StatusUpdate
-
-    class MissionObjectives {
-        +String id
-        +String missionId
-        +String description
-        +Boolean isFinished
-        +String registeredUserId
-    }
-
-    Mission "1" -- "1..*" MissionObjectives
-
-    class VolunteerToMissionObjectives {
-        +String volunteerId
-        +String missionObjectivesId
-    }
-
-    Volunteer "1..*" -- "1..*" VolunteerToMissionObjectives
-    MissionObjectives "1..*" -- "1..*" VolunteerToMissionObjectives
-
-    class ChatMessage {
+    class Membership {
         +String id
         +String userId
-        +String content
-        +DateTime timestamp
-        +send()
+        +String orgId
+        +Role role
+        +String teamId
     }
 
-    Mission "1" -- "0..*" ChatMessage : hosts
-    User "1" -- "0..*" ChatMessage : publishes
+    class VolunteerSkill {
+        <<value>>
+        +String skillId
+        +ValidationStatus status
+        +String proofName
+        +String proofUrl
+        +DateTime expiresAt
+    }
 
-    class Leaflet {
+    class ParentalConsent {
+        <<value>>
+        +ValidationStatus status
+        +String fileName
+        +String fileUrl
+        +DateTime submittedAt
+    }
+
+    class Availability {
+        <<value>>
+        +Map byEvent
+    }
+
+    class RecurringSlot {
         +String id
+        +Int weekday
+        +String start
+        +String end
+    }
+
+    class AvailabilityException {
+        +String id
+        +String date
+        +String note
+    }
+
+    class Device {
+        +String id
+        +String userId
+        +String label
+        +DateTime lastActiveAt
+        +Boolean isCurrent
+    }
+
+    class Session {
+        +String userId
+        +String membershipId
+        +String deviceId
+        +Boolean twoFactorPassed
+        +DateTime expiresAt
+    }
+
+    User "1" -- "1..*" Membership : belongs to
+    Organization "1" -- "0..*" Membership : members
+    Team "0..1" -- "0..*" Membership : team lead / team volunteer
+    User "1" *-- "0..*" VolunteerSkill
+    Skill "1" -- "0..*" VolunteerSkill
+    User "1" *-- "0..1" ParentalConsent : if minor
+    User "1" *-- "1" Availability
+    Availability "1" *-- "0..*" RecurringSlot
+    Availability "1" *-- "0..*" AvailabilityException
+    User "1" -- "0..*" Device
+    User "1" -- "0..*" Session
+    Membership "1" -- "0..*" Session : active context
+
+    class Role {
+        <<enumeration>>
+        organizer
+        team_lead
+        volunteer
+        observer
+    }
+
+    class ValidationStatus {
+        <<enumeration>>
+        declared
+        pending
+        validated
+        rejected
+    }
+
+    class Tier {
+        <<enumeration>>
+        discovery
+        essential
+        premium
+    }
+
+    %% ------------------------------------------------------------ Events
+    class Event {
+        +String id
+        +String orgId
         +String title
         +String description
+        +String location
+        +DateTime start
+        +DateTime end
+        +EventStatus status
+        +RegistrationMode registrationMode
+        +String[] perks
+        +String coverImageUrl
+        +DateTime createdAt
+        +duplicate(Int days)
+        +changeStatus(EventStatus s)
     }
 
-    Mission "1" -- "0..*" Leaflet : integrates
+    class Shift {
+        +String id
+        +String eventId
+        +String teamId
+        +String position
+        +String description
+        +DateTime start
+        +DateTime end
+        +Int minStaff
+        +Int maxStaff
+        +String[] requiredSkills
+        +Boolean adultsOnly
+        +String actionPointId
+        +generateQrCode()
+    }
 
-    class GeolocatedObjective {
+    class Attachment {
         +String id
         +String name
-        +Float latitude
-        +Float longitude
-        +String details
+        +Int size
+        +String url
     }
 
-    Leaflet "1" -- "1..*" GeolocatedObjective : references
+    class ActionPoint {
+        +String id
+        +String name
+        +Float lat
+        +Float lng
+    }
+
+    class EventStatus {
+        <<enumeration>>
+        draft
+        published
+        ongoing
+        closed
+        cancelled
+    }
+
+    class RegistrationMode {
+        <<enumeration>>
+        open
+        by_proposal
+    }
+
+    Organization "1" -- "0..*" Event : organizes
+    Event "1" *-- "1..*" Shift
+    Team "1" -- "0..*" Shift : staffs
+    Skill "0..*" -- "0..*" Shift : required
+    Event "1" *-- "0..*" Attachment
+    Event "1" *-- "0..*" ActionPoint : map
+    ActionPoint "0..1" -- "0..*" Shift : shift location
+
+    %% ------------------------------------------------------------ Assignments
+    class Assignment {
+        +String id
+        +String shiftId
+        +String volunteerId
+        +AssignmentStatus status
+        +String source
+        +DateTime createdAt
+        +DateTime confirmedAt
+        +DateTime withdrawnAt
+        +WithdrawalReason reason
+        +String reasonNote
+        +DateTime arrivedAt
+        +DateTime departedAt
+        +String absenceJustification
+        +confirm()
+        +withdraw(WithdrawalReason r)
+        +checkInOut(String direction)
+        +markAbsent()
+    }
+
+    class AssignmentStatus {
+        <<enumeration>>
+        proposed
+        registered
+        confirmed
+        at_risk
+        withdrawn
+        replaced
+        present
+        absent
+        waitlisted
+        pending
+    }
+
+    class WithdrawalReason {
+        <<enumeration>>
+        personal
+        health
+        transport
+        work
+        other
+    }
+
+    Shift "1" -- "0..*" Assignment
+    User "1" -- "0..*" Assignment : volunteer
+
+    %% ------------------------------------------------------------ Replacement
+    class ReplacementRequest {
+        +String id
+        +String shiftId
+        +String withdrawnAssignmentId
+        +DateTime createdAt
+        +Int wave
+        +DateTime waveStartedAt
+        +ReplacementStatus status
+        +DateTime filledAt
+        +String replacementId
+        +launchWave()
+        +escalate()
+    }
+
+    class Solicitation {
+        +String id
+        +String volunteerId
+        +Int wave
+        +Channel[] channels
+        +DateTime sentAt
+        +SolicitationStatus status
+        +DateTime respondedAt
+        +respond(Boolean accepted)
+    }
+
+    class ReplacementStatus {
+        <<enumeration>>
+        in_progress
+        filled
+        escalated
+        abandoned
+    }
+
+    class SolicitationStatus {
+        <<enumeration>>
+        sent
+        accepted
+        declined
+        expired
+        filled_by_other
+    }
+
+    class Channel {
+        <<enumeration>>
+        notification
+        email
+        sms
+    }
+
+    Shift "1" -- "0..*" ReplacementRequest
+    Assignment "1" -- "0..1" ReplacementRequest : triggering withdrawal
+    ReplacementRequest "1" *-- "0..*" Solicitation
+    User "1" -- "0..*" Solicitation : solicited
+    User "0..1" -- "0..*" ReplacementRequest : replacement
+
+    %% ------------------------------------------------------------ Access & invitations
+    class InvitationLink {
+        +String id
+        +String orgId
+        +String eventId
+        +String code
+        +String label
+        +DateTime createdAt
+        +DateTime expiresAt
+        +Int maxUses
+        +Int uses
+        +Boolean revoked
+        +Boolean approvalRequired
+    }
+
+    class LoginLink {
+        +String token
+        +String userId
+        +DateTime expiresAt
+        +DateTime usedAt
+    }
+
+    class ActionToken {
+        +String token
+        +String type
+        +String userId
+        +String assignmentId
+        +String requestId
+        +DateTime expiresAt
+        +DateTime usedAt
+    }
+
+    Organization "1" -- "0..*" InvitationLink
+    Event "0..1" -- "0..*" InvitationLink : targets
+    User "1" -- "0..*" LoginLink : magic link
+    User "1" -- "0..*" ActionToken
+    Assignment "0..1" -- "0..*" ActionToken : confirmation
+    ReplacementRequest "0..1" -- "0..*" ActionToken : replacement answer
+
+    %% ------------------------------------------------------------ Communication & tracking
+    class Message {
+        +String id
+        +String eventId
+        +String teamId
+        +String authorId
+        +String text
+        +String photoUrl
+        +DateTime sentAt
+        +Boolean hidden
+    }
+
+    class Notification {
+        +String id
+        +String userId
+        +String title
+        +String message
+        +DateTime date
+        +Boolean read
+        +NotificationType type
+        +String link
+    }
+
+    class SatisfactionResponse {
+        +String id
+        +String eventId
+        +String userId
+        +Int rating
+        +String wouldReturn
+        +String comment
+        +DateTime date
+    }
+
+    class AuditEntry {
+        +String id
+        +String orgId
+        +DateTime date
+        +String authorId
+        +String action
+        +String target
+        +String before
+        +String after
+    }
+
+    class NotificationType {
+        <<enumeration>>
+        info
+        success
+        alert
+        action
+    }
+
+    Event "1" -- "0..*" Message : chat
+    Team "0..1" -- "0..*" Message : team channel
+    User "1" -- "0..*" Message : posts
+    User "1" -- "0..*" Notification : receives
+    Notification .. NotificationType
+    Event "1" -- "0..*" SatisfactionResponse
+    User "1" -- "0..*" SatisfactionResponse
+    Organization "1" -- "0..*" AuditEntry : log
+    User "0..1" -- "0..*" AuditEntry : author (or system)

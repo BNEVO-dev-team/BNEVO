@@ -1,0 +1,62 @@
+api_platform:
+    title: Bénévo API
+    version: 1.0.0
+    description: |
+        API de Bénévo : gestion des bénévoles d'une organisation (événements, créneaux, affectations, remplacements).
+
+        **Modèle** : Organisation → Pôles (`Team`) → Événements → Créneaux (`Shift`) → Affectations (`Assignment`).
+        Un utilisateur appartient à une ou plusieurs organisations via un `Membership` qui porte son rôle :
+        `organizer` (organisateur), `team_lead` (chef de pôle), `volunteer` (bénévole), `observer` (observateur).
+
+        **Conventions**
+        - Identifiants : UUID v7. Les relations sont échangées sous forme d'IRI (`/api/events/{id}`).
+        - Dates : ISO 8601 avec fuseau. Heures seules : `HH:MM`. Jours de semaine : `0` = dimanche … `6` = samedi.
+        - Les noms de champs sont en anglais ; la correspondance avec le front est indiquée dans chaque ressource.
+        - Mise à jour partielle : `PATCH` avec `Content-Type: application/merge-patch+json`.
+
+        **Authentification** (sans mot de passe, EF-03)
+        1. `POST /api/auth/login-link` `{"identifier": "<email ou mobile>"}` : envoie un lien de connexion valable 15 minutes, à usage unique.
+           Réponse `202` identique que le compte existe ou non (pas d'énumération). Limité à 3 demandes par compte et 10 par adresse IP par quart d'heure (`429`).
+        2. `POST /api/auth/session` `{"token": "<jeton du lien>", "membership": "<uuid, facultatif>"}` : ouvre une session de 30 jours
+           et renvoie `{token, expiresAt, user, activeMembership, memberships}`. `401` avec `error` = `introuvable`, `utilise` ou `expire`.
+        3. Tous les autres appels envoient `Authorization: Bearer <token>`. Sans jeton valide : `401`.
+        - `GET /api/auth/me` : utilisateur connecté et ses appartenances ; `PATCH /api/auth/session` `{"membership": "<uuid>"}` : change d'espace actif ;
+          `POST /api/auth/logout` : ferme la session.
+        - Publics : cette documentation, `POST /api/users` (inscription) et les deux appels de connexion ci-dessus.
+        - Les jetons (lien et session) ne sont stockés que sous forme d'empreinte SHA-256.
+
+        **Droits** : chaque ressource dépend d'une organisation ; on n'y accède qu'en en étant membre.
+        - `organizer` gère tout dans son organisation ; `team_lead` gère les créneaux et inscriptions de son pôle et modère son fil ;
+          `volunteer` lit l'organisation et gère ses propres données ; `observer` est en lecture seule.
+        - Les données personnelles (disponibilités, appareils, notifications, compétences, inscriptions) restent visibles de la personne
+          et de l'encadrement seulement ; email et mobile ne sont visibles que de la personne et des organisateurs et chefs de pôle de ses organisations.
+        - Les listes ne contiennent que ce que l'utilisateur a le droit de voir.
+        - Certains champs sont réservés (validation d'une compétence ou d'une autorisation parentale, statut d'une inscription, masquage d'un message) : les modifier sans en avoir le droit renvoie `403`.
+
+        **Erreurs**
+        - `401` : pas de session valide. `403` : action ou champ non autorisé pour ce rôle. `429` : trop de tentatives.
+        - `422` : donnée invalide (contrainte de validation ou règle métier à la création, ex. fin avant début).
+        - `409` : action refusée par l'état courant (transition de statut interdite, lien d'invitation expiré…).
+
+        Les règles marquées *(à implémenter)* viennent du cahier des charges et du front mais ne sont pas encore appliquées par l'API.
+
+        Références métier : EF-xx (exigences fonctionnelles) et RG-xx (règles de la cascade de remplacement) du cahier des charges v2.
+    # Bouton « Authorize » de Swagger UI : coller le jeton de session obtenu par POST /api/auth/session.
+    swagger:
+        http_auth:
+            Session:
+                scheme: bearer
+                bearerFormat: jeton opaque
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']
+    # Les entités lèvent ces exceptions quand une règle métier est violée (voir src/Entity).
+    # Les valeurs par défaut d'API Platform sont reprises car cette clé les remplace.
+    exception_to_status:
+        Symfony\Component\Serializer\Exception\ExceptionInterface: 400
+        ApiPlatform\Metadata\Exception\InvalidArgumentException: 400
+        Doctrine\ORM\OptimisticLockException: 409
+        Doctrine\DBAL\Exception\UniqueConstraintViolationException: 422
+        InvalidArgumentException: 422
+        DomainException: 409
