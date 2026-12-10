@@ -29,6 +29,7 @@ import { BenevolePlanning } from '../pages/benevole/Planning';
 import { BenevoleProfil } from '../pages/benevole/Profil';
 import { BenevoleScan } from '../pages/benevole/Scan';
 import { Attestation, AutorisationModele, Emargement } from '../pages/print/Imprimer';
+import { asset } from '../utils/asset';
 
 const Racine = () => (
   <>
@@ -39,7 +40,7 @@ const Racine = () => (
 
 const Introuvable = () => (
   <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-    <img src="/images/MASCOTTE.png" alt="" className="h-24" />
+    <img src={asset('images/MASCOTTE.png')} alt="" className="h-24" />
     <h1 className="font-display text-3xl font-black">Page introuvable</h1>
     <Link to="/" className="font-display font-bold text-brand-dark underline">
       Retour à l'accueil

@@ -3,8 +3,10 @@
  * sans réseau. Les données de démonstration vivent dans le navigateur ; avec
  * l'API, le cache des 48 prochaines heures (EF-23) sera ajouté ici ou en IndexedDB.
  */
-const CACHE = 'bnevo-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/images/ICONE.png', '/images/LOGO_SOMBRE.png', '/images/MASCOTTE.png'];
+const CACHE = 'bnevo-v2';
+// Chemins relatifs à ce fichier : fonctionne à la racine comme sous /BNEVO/ (GitHub Pages).
+const SHELL = ['./', 'manifest.webmanifest', 'images/ICONE.png', 'images/LOGO_SOMBRE.png', 'images/MASCOTTE.png'];
+const ACCUEIL = new URL('./', self.location).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -24,7 +26,7 @@ self.addEventListener('fetch', (event) => {
 
   // Navigation : réseau d'abord, sinon la coquille en cache (routes SPA).
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/')));
+    event.respondWith(fetch(request).catch(() => caches.match(ACCUEIL)));
     return;
   }
 

@@ -11,6 +11,7 @@ import { PublicLayout } from './PublicLayout';
 import { telechargerIcs } from '../../utils/download';
 import { InstallCard } from '../../components/InstallCard';
 import { AutorisationParentale } from '../../components/AutorisationParentale';
+import { asset } from '../../utils/asset';
 
 type Etape = 'accueil' | 'creneau' | 'formulaire' | 'pourvu' | 'fin';
 
@@ -130,7 +131,7 @@ export const Invitation = () => {
         }
       >
         <div className="-mx-4 -mt-6 mb-6 flex h-44 items-center justify-center bg-brand-soft">
-          {ev?.visuelUrl ? <img src={ev.visuelUrl} alt="" className="h-full w-full object-cover" /> : <img src="/images/MASCOTTE.png" alt="" className="h-24" />}
+          {ev?.visuelUrl ? <img src={ev.visuelUrl} alt="" className="h-full w-full object-cover" /> : <img src={asset('images/MASCOTTE.png')} alt="" className="h-24" />}
         </div>
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-soft font-display font-black text-brand-dark">
@@ -432,7 +433,7 @@ export const Invitation = () => {
   return (
     <PublicLayout logo={false} footer={<ButtonLink to="/benevole" variant="ghost" block>Voir mon espace bénévole</ButtonLink>}>
       <div className="text-center">
-        <img src="/images/MASCOTTE.png" alt="" className="mx-auto h-28 w-auto" />
+        <img src={asset('images/MASCOTTE.png')} alt="" className="mx-auto h-28 w-auto" />
         <h1 className="mt-6 font-display text-3xl font-black">{titre}</h1>
         <p className="mt-3 text-slate-700">{texte}</p>
       </div>
@@ -479,7 +480,7 @@ const ProposerDispos = ({ evenementId, prenom, onFin }: { evenementId: Id; preno
   return (
     <PublicLayout logo={false} footer={<ButtonLink to="/benevole" variant="ghost" block>Voir mon espace bénévole</ButtonLink>}>
       <div className="text-center">
-        <img src="/images/MASCOTTE.png" alt="" className="mx-auto h-28 w-auto" />
+        <img src={asset('images/MASCOTTE.png')} alt="" className="mx-auto h-28 w-auto" />
         <h1 className="mt-6 font-display text-3xl font-black">Merci, {prenom} !</h1>
         <p className="mt-3 text-slate-700">
           Pour {ev.titre}, ce sont les chefs de pôle qui proposent les créneaux. Vous recevrez une proposition par SMS, à accepter ou refuser en un clic.

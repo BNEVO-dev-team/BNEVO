@@ -9,6 +9,7 @@ import { useDeconnexion } from '../../app/useDeconnexion';
 import { Button, ButtonLink, Callout, Field, Input, cx } from '../../ui/kit';
 import { PublicLayout } from './PublicLayout';
 import { toMs } from '../../domain/format';
+import { asset } from '../../utils/asset';
 
 const suite = (next: string | null) => (next && next.startsWith('/') ? next : '/espace');
 
@@ -135,7 +136,7 @@ export const LienConnexion = () => {
   return (
     <PublicLayout>
       <div className="space-y-5 text-center">
-        <img src="/images/MASCOTTE.png" alt="" className="mx-auto h-24 w-auto" />
+        <img src={asset('images/MASCOTTE.png')} alt="" className="mx-auto h-24 w-auto" />
         <h1 className="font-display text-2xl font-black">Bonjour {user?.prenom} !</h1>
         <p className="text-slate-600">Appuyez sur le bouton pour ouvrir votre session sur cet appareil. Elle restera active 30 jours.</p>
         <Button
