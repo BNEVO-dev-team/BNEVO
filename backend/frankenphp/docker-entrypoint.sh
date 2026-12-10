@@ -3,6 +3,14 @@ set -e
 
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 
+	# .env n'est pas versionné (le .gitignore racine exclut .env*) : sur un clone neuf,
+	# le créer à partir de .env.example, sinon Symfony refuse de démarrer.
+	# Avant composer install, dont les scripts lancent déjà bin/console.
+	if [ ! -f .env ] && [ -f .env.example ]; then
+		echo 'Aucun .env : copie de .env.example'
+		cp .env.example .env
+	fi
+
 	if [ -z "$(ls -A 'vendor/' 2>/dev/null)" ]; then
 		composer install --prefer-dist --no-progress --no-interaction
 	fi
