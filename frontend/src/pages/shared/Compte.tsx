@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Download, ImagePlus, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
+import { Download, ImagePlus, KeyRound, LogOut, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { LIBELLE_STATUT, byId } from '../../domain/rules';
 import { fmtDateHeure } from '../../domain/format';
-import { exporterDonnees, supprimerCompte } from '../../domain/actions';
+import { changerMotDePasse, exporterDonnees, supprimerCompte } from '../../domain/actions';
+import { AIDE_MOT_DE_PASSE } from '../../domain/motDePasse';
 import { useAuth } from '../../app/store';
 import { useDeconnexion } from '../../app/useDeconnexion';
 import { prepareProfileImage } from '../../utils/profileImage';
 import { telechargerCsv, telechargerJson } from '../../utils/download';
-import { Avatar, Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, SectionTitle } from '../../ui/kit';
+import { Avatar, Badge, Button, Callout, Card, Field, Input, Modal, PageHeader, PasswordInput, SectionTitle } from '../../ui/kit';
 
 /** Identité et photo, partagé entre « Mon compte » et le profil bénévole. */
 export const Identite = () => {
@@ -72,6 +73,62 @@ export const Identite = () => {
         <div className="sm:col-span-2">
           <Button type="submit" disabled={!modifie || !f.prenom.trim() || !f.nom.trim() || (!f.email.trim() && !f.mobile.trim())}>
             Enregistrer
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+};
+
+/** Création ou changement du mot de passe. L'ancien est demandé s'il existe. */
+export const MotDePasseCarte = () => {
+  const { me, update, toast } = useAuth();
+  const vide = { actuel: '', nouveau: '', confirmation: '' };
+  const [f, setF] = useState(vide);
+  const [erreur, setErreur] = useState('');
+  const aUnMotDePasse = !!me.motDePasse;
+  const saisir = (champ: keyof typeof vide) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setF({ ...f, [champ]: e.target.value });
+    setErreur('');
+  };
+  return (
+    <Card className="p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <KeyRound className="h-6 w-6 text-brand" />
+          <div>
+            <p className="font-display font-bold">Mot de passe</p>
+            <p className="text-sm text-slate-600">
+              {aUnMotDePasse ? `Modifié le ${fmtDateHeure(me.motDePasse!.modifieLe)}.` : 'Pas encore défini : vous vous connectez par lien.'}
+            </p>
+          </div>
+        </div>
+        <Badge tone={aUnMotDePasse ? 'green' : 'amber'}>{aUnMotDePasse ? 'Défini' : 'Non défini'}</Badge>
+      </div>
+      <form
+        className="grid gap-4 sm:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const r = update((d) => changerMotDePasse(d, me.id, f));
+          if ('erreur' in r) return setErreur(r.erreur);
+          setF(vide);
+          toast(aUnMotDePasse ? 'Mot de passe modifié' : 'Mot de passe créé');
+        }}
+      >
+        {aUnMotDePasse && (
+          <Field label="Mot de passe actuel" className="sm:col-span-2">
+            {(i) => <PasswordInput id={i} value={f.actuel} onChange={saisir('actuel')} autoComplete="current-password" required />}
+          </Field>
+        )}
+        <Field label="Nouveau mot de passe" hint={AIDE_MOT_DE_PASSE}>
+          {(i) => <PasswordInput id={i} value={f.nouveau} onChange={saisir('nouveau')} autoComplete="new-password" required />}
+        </Field>
+        <Field label="Confirmation" error={erreur}>
+          {(i) => <PasswordInput id={i} value={f.confirmation} onChange={saisir('confirmation')} autoComplete="new-password" required />}
+        </Field>
+        <div className="sm:col-span-2">
+          <Button type="submit" disabled={!f.nouveau || !f.confirmation || (aUnMotDePasse && !f.actuel)}>
+            {aUnMotDePasse ? 'Changer le mot de passe' : 'Créer mon mot de passe'}
           </Button>
         </div>
       </form>
@@ -160,12 +217,13 @@ export const Compte = () => {
       <Identite />
 
       <SectionTitle>Sécurité</SectionTitle>
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-6">
+      <MotDePasseCarte />
+      <Card className="mt-4 flex flex-wrap items-center justify-between gap-3 p-6">
         <div className="flex items-center gap-3">
           <ShieldCheck className="h-6 w-6 text-brand" />
           <div>
             <p className="font-display font-bold">Double authentification</p>
-            <p className="text-sm text-slate-600">{estOrga ? 'Obligatoire pour les organisateurs.' : 'Connexion par lien envoyé par email ou SMS.'}</p>
+            <p className="text-sm text-slate-600">{estOrga ? 'Obligatoire pour les organisateurs.' : 'Réservée aux organisateurs.'}</p>
           </div>
         </div>
         <Badge tone={me.deuxFacteurs ? 'green' : 'slate'}>{me.deuxFacteurs ? 'Activée' : 'Non activée'}</Badge>

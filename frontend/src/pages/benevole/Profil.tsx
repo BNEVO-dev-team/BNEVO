@@ -6,7 +6,7 @@ import { byId, heuresRealisees, membershipsDe } from '../../domain/rules';
 import { fmtDateCourte, nomCourt, uid, toMs } from '../../domain/format';
 import { notifierResponsables } from '../../domain/actions';
 import { useAuth } from '../../app/store';
-import { Identite, MesDonnees } from '../shared/Compte';
+import { Identite, MesDonnees, MotDePasseCarte } from '../shared/Compte';
 import { AutorisationParentale } from '../../components/AutorisationParentale';
 import { InstallCard } from '../../components/InstallCard';
 import { Badge, ButtonLink, Button, Card, Input, PageHeader, SectionTitle, Select, Stat } from '../../ui/kit';
@@ -51,6 +51,9 @@ export const BenevoleProfil = () => {
 
       <SectionTitle>Mes informations</SectionTitle>
       <Identite />
+
+      <SectionTitle>Mot de passe</SectionTitle>
+      <MotDePasseCarte />
 
       <SectionTitle>Mes compétences</SectionTitle>
       <Card className="divide-y divide-slate-100">

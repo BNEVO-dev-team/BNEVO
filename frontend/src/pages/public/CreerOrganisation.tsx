@@ -4,8 +4,9 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { Organisation } from '../../domain/types';
 import { uid } from '../../domain/format';
 import { audit, creerBenevole } from '../../domain/actions';
+import { AIDE_MOT_DE_PASSE, erreurMotDePasse } from '../../domain/motDePasse';
 import { useStore } from '../../app/store';
-import { Button, Callout, Field, Input, Select } from '../../ui/kit';
+import { Button, Callout, Field, Input, PasswordInput, Select } from '../../ui/kit';
 import { PublicLayout } from './PublicLayout';
 import { QrCode } from '../../components/qr';
 import { lireFichier } from '../../utils/download';
@@ -27,12 +28,15 @@ export const CreerOrganisation = () => {
     { nom: 'Accueil', chef: '' },
     { nom: 'Logistique', chef: '' },
   ]);
-  const [compte, setCompte] = useState({ prenom: '', nom: '', email: '' });
+  const [compte, setCompte] = useState({ prenom: '', nom: '', email: '', motDePasse: '', confirmation: '' });
   const [code, setCode] = useState('');
   const [erreur, setErreur] = useState('');
+  const [erreurMdp, setErreurMdp] = useState('');
   const secret = 'JBSWY3DPEHPK3PXP';
 
   const terminer = () => {
+    const erreurMdp = erreurMotDePasse(compte.motDePasse, compte.confirmation);
+    if (erreurMdp) return setErreurMdp(erreurMdp);
     if (code !== '123456') return setErreur('Code incorrect (démonstration : 123456).');
     const r = update((d) => {
       const orgId = uid('org');
@@ -48,7 +52,7 @@ export const CreerOrganisation = () => {
         abonnement: { palier: 'decouverte', maxBenevolesActifs: 50, smsQuotaMensuel: 100, smsUtilisesMois: 0 },
         creeLe: new Date().toISOString(),
       });
-      const u = creerBenevole(d, { prenom: compte.prenom, nom: compte.nom, email: compte.email, majeur: true });
+      const u = creerBenevole(d, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse, majeur: true });
       u.deuxFacteurs = true;
       const memId = uid('mem');
       d.memberships.push({ id: memId, userId: u.id, orgId, role: 'organisateur' });
@@ -100,7 +104,7 @@ export const CreerOrganisation = () => {
             Continuer
           </Button>
         ) : (
-          <Button size="lg" block disabled={!compte.prenom.trim() || !compte.nom.trim() || !compte.email.includes('@') || code.length !== 6} onClick={terminer}>
+          <Button size="lg" block disabled={!compte.prenom.trim() || !compte.nom.trim() || !compte.email.includes('@') || !compte.motDePasse || !compte.confirmation || code.length !== 6} onClick={terminer}>
             Créer mon association
           </Button>
         )
@@ -182,9 +186,37 @@ export const CreerOrganisation = () => {
             <Field label="Prénom">{(id) => <Input id={id} value={compte.prenom} onChange={(e) => setCompte({ ...compte, prenom: e.target.value })} />}</Field>
             <Field label="Nom">{(id) => <Input id={id} value={compte.nom} onChange={(e) => setCompte({ ...compte, nom: e.target.value })} />}</Field>
           </div>
-          <Field label="Email" hint="Vous vous connecterez par un lien envoyé à cette adresse.">
-            {(id) => <Input id={id} type="email" value={compte.email} onChange={(e) => setCompte({ ...compte, email: e.target.value })} />}
+          <Field label="Email" hint="Votre identifiant de connexion.">
+            {(id) => <Input id={id} type="email" autoComplete="username" value={compte.email} onChange={(e) => setCompte({ ...compte, email: e.target.value })} />}
           </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Mot de passe" hint={AIDE_MOT_DE_PASSE}>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  autoComplete="new-password"
+                  value={compte.motDePasse}
+                  onChange={(e) => {
+                    setCompte({ ...compte, motDePasse: e.target.value });
+                    setErreurMdp('');
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="Confirmation" error={erreurMdp}>
+              {(id) => (
+                <PasswordInput
+                  id={id}
+                  autoComplete="new-password"
+                  value={compte.confirmation}
+                  onChange={(e) => {
+                    setCompte({ ...compte, confirmation: e.target.value });
+                    setErreurMdp('');
+                  }}
+                />
+              )}
+            </Field>
+          </div>
           <Callout tone="slate" title="Double authentification obligatoire">
             Scannez ce QR code avec une application d'authentification (Google Authenticator, Aegis…), puis saisissez le code affiché.
           </Callout>

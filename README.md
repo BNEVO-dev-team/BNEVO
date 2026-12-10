@@ -20,6 +20,8 @@ npm run install:front   # installe les dépendances de frontend/
 npm run dev             # lance Vite (http://localhost:5173)
 ```
 
+Hors Docker, copiez d'abord `frontend/.env.example` en `frontend/.env` (cible de l'API : `API_TARGET`, `https://localhost` par défaut).
+
 Les commandes `build`, `preview` et `lint` sont aussi relayées vers `frontend/`. On peut également travailler directement dans le dossier : `cd frontend && npm install && npm run dev`.
 
 ## Démarrer l'ensemble avec Docker
@@ -27,6 +29,8 @@ Les commandes `build`, `preview` et `lint` sont aussi relayées vers `frontend/`
 ```bash
 docker compose up -d --build
 ```
+
+Au premier lancement, le service `frontend` crée `frontend/.env` à partir de [`frontend/.env.example`](frontend/.env.example) (s'il existe déjà, il n'est pas modifié). Dans Docker, `API_TARGET` est fixé par `compose.yaml` (`http://php`) : le front appelle `/api/...` et le proxy de Vite transmet à l'API.
 
 | Service | Adresse |
 | --- | --- |

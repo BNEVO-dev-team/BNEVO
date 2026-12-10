@@ -5,8 +5,9 @@ import type { Creneau, Id } from '../../domain/types';
 import { byId, creneauxDeLEvenement, statsCreneau } from '../../domain/rules';
 import { cleJour, dureeHeures, fmtCreneau, fmtJourLong, fmtPlage, initialesOrg, nomCourt, TEMPS, toMs } from '../../domain/format';
 import { creerBenevole, etatInvitation, inscrire } from '../../domain/actions';
+import { AIDE_MOT_DE_PASSE, erreurMotDePasse } from '../../domain/motDePasse';
 import { useStore } from '../../app/store';
-import { Badge, Button, ButtonLink, Callout, Card, Field, Input, Modal, RadioCards, cx } from '../../ui/kit';
+import { Badge, Button, ButtonLink, Callout, Card, Field, Input, Modal, PasswordInput, RadioCards, cx } from '../../ui/kit';
 import { PublicLayout } from './PublicLayout';
 import { telechargerIcs } from '../../utils/download';
 import { InstallCard } from '../../components/InstallCard';
@@ -32,7 +33,7 @@ export const Invitation = () => {
 
   const [etape, setEtape] = useState<Etape>('accueil');
   const [creneauId, setCreneauId] = useState<Id>();
-  const [form, setForm] = useState({ prenom: me?.prenom ?? '', nom: me?.nom ?? '', mobile: me?.mobile ?? '', majeur: me ? (me.majeur ? 'oui' : 'non') : undefined as 'oui' | 'non' | undefined });
+  const [form, setForm] = useState({ prenom: me?.prenom ?? '', nom: me?.nom ?? '', mobile: me?.mobile ?? '', motDePasse: '', majeur: me ? (me.majeur ? 'oui' : 'non') : undefined as 'oui' | 'non' | undefined });
   const [notice, setNotice] = useState(false);
   const [resultat, setResultat] = useState<{ statut: string; userId: Id; creneauId?: Id }>();
 
@@ -64,7 +65,7 @@ export const Invitation = () => {
           </Card>
           <p className="pt-4 font-display font-bold">Vous êtes déjà inscrit ?</p>
           <ButtonLink to="/connexion" size="lg" block>
-            Recevoir un lien de connexion
+            Se connecter
           </ButtonLink>
         </div>
       </PublicLayout>
@@ -86,6 +87,7 @@ export const Invitation = () => {
           prenom: form.prenom,
           nom: form.nom,
           mobile: form.mobile,
+          motDePasse: form.motDePasse,
           majeur: form.majeur === 'oui',
         }).id;
       }
@@ -107,7 +109,8 @@ export const Invitation = () => {
 
   const mineurSurPosteMajeur = form.majeur === 'non' && choisi?.reserveMajeurs;
   const formulaireValide =
-    !!session || (form.prenom.trim() && form.nom.trim() && form.mobile.replace(/\D/g, '').length >= 10 && form.majeur);
+    !!session ||
+    (form.prenom.trim() && form.nom.trim() && form.mobile.replace(/\D/g, '').length >= 10 && !erreurMotDePasse(form.motDePasse) && form.majeur);
 
   // ---------------------------------------------------------------- 1 · Arrivée par le lien
   if (etape === 'accueil') {
@@ -346,6 +349,21 @@ export const Invitation = () => {
                     placeholder="06 12 34 56 78"
                     value={form.mobile}
                     onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+                    required
+                  />
+                )}
+              </Field>
+              <Field
+                label="Mot de passe"
+                hint={AIDE_MOT_DE_PASSE}
+                error={form.motDePasse ? erreurMotDePasse(form.motDePasse) : undefined}
+              >
+                {(id) => (
+                  <PasswordInput
+                    id={id}
+                    autoComplete="new-password"
+                    value={form.motDePasse}
+                    onChange={(e) => setForm({ ...form, motDePasse: e.target.value })}
                     required
                   />
                 )}

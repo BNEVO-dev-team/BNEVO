@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { initiales } from '../domain/format';
 
 const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ');
@@ -156,6 +156,24 @@ const inputBase =
   'w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:bg-slate-50';
 
 export const Input = ({ className, ...p }: ComponentProps<'input'>) => <input className={cx(inputBase, 'h-12', className)} {...p} />;
+/** Champ mot de passe avec bouton « Afficher / Masquer ». */
+export const PasswordInput = ({ className, ...p }: Omit<ComponentProps<'input'>, 'type'>) => {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input type={visible ? 'text' : 'password'} className={cx(inputBase, 'h-12 pr-12', className)} {...p} />
+      <button
+        type="button"
+        onClick={() => setVisible(!visible)}
+        className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-slate-500 hover:text-ink"
+        aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+        aria-pressed={visible}
+      >
+        {visible ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+      </button>
+    </div>
+  );
+};
 export const Select = ({ className, ...p }: ComponentProps<'select'>) => <select className={cx(inputBase, 'h-12', className)} {...p} />;
 export const Textarea = ({ className, ...p }: ComponentProps<'textarea'>) => <textarea className={cx(inputBase, 'py-3', className)} {...p} />;
 
