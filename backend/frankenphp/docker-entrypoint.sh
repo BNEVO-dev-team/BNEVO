@@ -33,10 +33,16 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 			echo 'The database is now ready and reachable'
 		fi
 
-		if find ./migrations -iname '*.php' -print -quit | grep --quiet .; then
+		# Les migrations sont dans src/Migrations (voir config/packages/doctrine_migrations.yaml)
+		if find ./src/Migrations -iname '*.php' -print -quit | grep --quiet .; then
 			php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
 		fi
 	fi
+
+	# Construire le cache Symfony en CLI (sans limite de temps) avant d'accepter des requêtes :
+	# sous Windows, le premier build à travers le volume partagé dépasse les 30 s de max_execution_time
+	# et la première requête HTTP finit en 500 (MaxExecutionTimeError).
+	php bin/console cache:warmup
 
 	echo 'PHP app ready!'
 fi
