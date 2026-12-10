@@ -95,7 +95,8 @@ services:
   frontend:
     image: node:24-alpine
     working_dir: /app
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    # Crée frontend/.env depuis .env.example au premier lancement (jamais écrasé ensuite), puis lance Vite
+    command: sh -c "[ -f .env ] || cp .env.example .env; npm install && npm run dev -- --host 0.0.0.0"
     environment:
       # Le proxy Vite joint l'API par le réseau Docker
       API_TARGET: http://php

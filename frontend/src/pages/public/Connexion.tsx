@@ -1,23 +1,132 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { MailCheck, ShieldCheck } from 'lucide-react';
-import { consommerLienConnexion, demanderLienConnexion } from '../../domain/actions';
+import { consommerLienConnexion, demanderLienConnexion, verifierIdentifiants } from '../../domain/actions';
+import { MDP_DEMO } from '../../domain/motDePasse';
 import { LIBELLE_ROLE, byId } from '../../domain/rules';
 import { useStore } from '../../app/store';
 import { ACCUEIL_ROLE } from '../../app/navigation';
 import { useDeconnexion } from '../../app/useDeconnexion';
-import { Button, ButtonLink, Callout, Field, Input, cx } from '../../ui/kit';
+import { Button, ButtonLink, Callout, Field, Input, PasswordInput, cx } from '../../ui/kit';
 import { PublicLayout } from './PublicLayout';
 import { toMs } from '../../domain/format';
 import { asset } from '../../utils/asset';
 
 const suite = (next: string | null) => (next && next.startsWith('/') ? next : '/espace');
 
-/** EF-03 : connexion sans mot de passe par lien personnel (email ou SMS). */
+/** Après 5 échecs, le formulaire se bloque 30 s (le serveur fera sa propre limitation). */
+const ECHECS_MAX = 5;
+const BLOCAGE_S = 30;
+
+/** Connexion par identifiant et mot de passe ; le lien personnel (EF-03) reste disponible en secours. */
 export const Connexion = () => {
+  const { state, login } = useStore();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<'motdepasse' | 'lien'>('motdepasse');
+  const [identifiant, setIdentifiant] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [echecs, setEchecs] = useState(0);
+  const [blocage, setBlocage] = useState(0);
+  const next = suite(params.get('next'));
+
+  useEffect(() => {
+    if (!blocage) return;
+    const id = window.setTimeout(() => setBlocage(blocage - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [blocage]);
+
+  if (mode === 'lien') return <ConnexionParLien identifiantInitial={identifiant} onMotDePasse={() => setMode('motdepasse')} />;
+
+  const seConnecter = () => {
+    const u = verifierIdentifiants(state, identifiant, motDePasse);
+    if (!u) {
+      const n = echecs + 1;
+      setMotDePasse('');
+      if (n >= ECHECS_MAX) {
+        setEchecs(0);
+        setBlocage(BLOCAGE_S);
+        setErreur(`Trop de tentatives. Réessayez dans ${BLOCAGE_S} secondes ou recevez un lien de connexion.`);
+      } else {
+        setEchecs(n);
+        setErreur('Identifiant ou mot de passe incorrect.');
+      }
+      return;
+    }
+    const s = login(u.id);
+    navigate(s.deuxFacteursOk ? next : `/connexion/2fa?next=${encodeURIComponent(next)}`, { replace: true });
+  };
+
+  return (
+    <PublicLayout>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (identifiant.trim() && motDePasse && !blocage) seConnecter();
+        }}
+        className="space-y-5"
+      >
+        <div>
+          <h1 className="font-display text-3xl font-black">Se connecter</h1>
+          <p className="mt-2 text-slate-600">Avec votre email ou votre mobile, et votre mot de passe.</p>
+        </div>
+        <Field label="Email ou téléphone mobile">
+          {(id) => (
+            <Input
+              id={id}
+              value={identifiant}
+              onChange={(e) => {
+                setIdentifiant(e.target.value);
+                setErreur('');
+              }}
+              placeholder="vous@exemple.fr ou 06 12 34 56 78"
+              autoComplete="username"
+              inputMode="email"
+              required
+            />
+          )}
+        </Field>
+        <Field label="Mot de passe" error={erreur}>
+          {(id) => (
+            <PasswordInput
+              id={id}
+              value={motDePasse}
+              onChange={(e) => {
+                setMotDePasse(e.target.value);
+                setErreur('');
+              }}
+              autoComplete="current-password"
+              required
+            />
+          )}
+        </Field>
+        <Button type="submit" size="lg" block disabled={!identifiant.trim() || !motDePasse || blocage > 0}>
+          {blocage > 0 ? `Réessayer dans ${blocage} s` : 'Se connecter'}
+        </Button>
+        <button type="button" className="w-full text-sm font-bold text-brand-dark underline" onClick={() => setMode('lien')}>
+          Mot de passe oublié ou pas encore créé ? Recevoir un lien de connexion
+        </button>
+        <Callout tone="blue" title="Démonstration">
+          Comptes fictifs : mot de passe <b>{MDP_DEMO}</b> (ex. valentin@exemple.fr, antoine@chantducoq.fr).
+        </Callout>
+        <p className="text-center text-sm text-slate-600">
+          Première fois ? Utilisez le lien d'invitation de votre association, ou{' '}
+          <Link to="/creer-organisation" className="font-bold text-brand-dark underline">
+            créez votre association
+          </Link>
+          .
+        </p>
+      </form>
+    </PublicLayout>
+  );
+};
+
+/** EF-03 : connexion sans mot de passe par lien personnel (email ou SMS), aussi utilisée si le mot de passe est oublié. */
+const ConnexionParLien = ({ identifiantInitial, onMotDePasse }: { identifiantInitial: string; onMotDePasse: () => void }) => {
   const { update } = useStore();
   const [params] = useSearchParams();
-  const [identifiant, setIdentifiant] = useState('');
+  const [identifiant, setIdentifiant] = useState(identifiantInitial);
   const [envoye, setEnvoye] = useState<{ token?: string; a: number }>();
   const [attente, setAttente] = useState(0);
 
@@ -47,8 +156,10 @@ export const Connexion = () => {
           className="space-y-5"
         >
           <div>
-            <h1 className="font-display text-3xl font-black">Se connecter</h1>
-            <p className="mt-2 text-slate-600">Pas de mot de passe : on vous envoie un lien de connexion, valable 15 minutes.</p>
+            <h1 className="font-display text-3xl font-black">Recevoir un lien de connexion</h1>
+            <p className="mt-2 text-slate-600">
+              On vous envoie un lien valable 15 minutes. Une fois connecté, vous pourrez créer ou changer votre mot de passe dans « Mon compte ».
+            </p>
           </div>
           <Field label="Email ou téléphone mobile">
             {(id) => (
@@ -66,13 +177,9 @@ export const Connexion = () => {
           <Button type="submit" size="lg" block disabled={!identifiant.trim()}>
             Recevoir mon lien de connexion
           </Button>
-          <p className="text-center text-sm text-slate-600">
-            Première fois ? Utilisez le lien d'invitation de votre association, ou{' '}
-            <Link to="/creer-organisation" className="font-bold text-brand-dark underline">
-              créez votre association
-            </Link>
-            .
-          </p>
+          <button type="button" className="w-full text-sm font-bold text-brand-dark underline" onClick={onMotDePasse}>
+            Se connecter avec un mot de passe
+          </button>
         </form>
       ) : (
         <div className="space-y-5 text-center">
@@ -97,6 +204,9 @@ export const Connexion = () => {
           </Button>
           <button type="button" className="text-sm font-bold text-brand-dark underline" onClick={() => setEnvoye(undefined)}>
             Utiliser un autre identifiant
+          </button>
+          <button type="button" className="block w-full text-sm font-bold text-slate-600 underline" onClick={onMotDePasse}>
+            Revenir à la connexion par mot de passe
           </button>
         </div>
       )}

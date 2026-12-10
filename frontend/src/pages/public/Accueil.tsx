@@ -69,7 +69,7 @@ export const Accueil = () => {
         <section className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white/70 p-5" aria-labelledby="demo-titre">
           <h2 id="demo-titre" className="section-title">Démonstration</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Données fictives stockées dans ce navigateur. Code de double authentification : <b>123456</b>.
+            Données fictives stockées dans ce navigateur. Mot de passe des comptes et code de double authentification : <b>123456</b>.
           </p>
           <div className="mt-4 grid gap-2">
             {DEMOS.map((d) => (

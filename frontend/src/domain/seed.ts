@@ -14,8 +14,9 @@ import type {
   User,
 } from './types';
 import { TEMPS } from './format';
+import { MDP_DEMO, hacherMotDePasse } from './motDePasse';
 
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 export const ORG_ID = 'org_coq';
 
@@ -70,6 +71,7 @@ export const createSeed = (nowMs = Date.now()): AppState => {
     competences: [],
     disponibilites: { recurrentes: [], exceptions: [], parEvenement: {} },
     deuxFacteurs: false,
+    motDePasse: hacherMotDePasse(MDP_DEMO),
     creeLe: ago(200 * TEMPS.DAY),
     ...extra,
   });

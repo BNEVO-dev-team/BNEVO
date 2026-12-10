@@ -7,6 +7,8 @@
  * Toutes les dates sont des chaînes ISO 8601.
  */
 
+import type { MotDePasse } from './motDePasse';
+
 export type Id = string;
 
 // ---------------------------------------------------------------- Organisation
@@ -111,6 +113,8 @@ export interface User {
   autorisationParentale?: { statut: StatutValidation; fichierNom?: string; fichierUrl?: string; deposeeLe?: string };
   /** Double authentification (obligatoire pour les organisateurs, EF-04). */
   deuxFacteurs: boolean;
+  /** Empreinte salée, jamais le mot de passe en clair. Absente : connexion par lien uniquement. */
+  motDePasse?: MotDePasse;
   creeLe: string;
   derniereParticipation?: string;
   supprime?: boolean;

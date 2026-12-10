@@ -36,6 +36,19 @@
   }
 }
 
+/*
+ * Marge réservée au bouton de l'assistant (ordinateur) : le bouton est fixé à 1,5rem du bord
+ * droit et mesure 3,5rem. Le contenu s'arrête au moins 6,5rem avant le bord de l'écran
+ * (1rem d'air + un peu de marge pour la barre de défilement), en déduisant l'espace libre
+ * déjà laissé par le centrage (largeur max 72rem, barre latérale 18rem).
+ * Hors couche Tailwind, cette règle l'emporte sur les classes px-* de <main>.
+ */
+@media (min-width: 64rem) {
+  .reserve-assistant {
+    padding-right: max(1.5rem, calc(6.5rem - max(0px, (100vw - 90rem) / 2)));
+  }
+}
+
 /* Impression : feuilles d'émargement, attestations */
 @media print {
   .no-print {

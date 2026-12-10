@@ -22,7 +22,9 @@ export const ChatPanel = ({ evenementId, poleIds, peutModerer }: { evenementId: 
     .filter((m) => peutModerer || !m.masque)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  useEffect(() => finRef.current?.scrollIntoView({ block: 'end' }), [messages.length]);
+  useEffect(() => {
+    finRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages.length]);
 
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,7 +1,7 @@
 /** Mise en page des espaces connectés : barre latérale desktop, en-tête, onglets mobiles. */
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { Bell, ChevronDown, LogOut, MoreHorizontal, Search } from 'lucide-react';
+import { Bell, Bot, ChevronDown, LogOut, MoreHorizontal, Search } from 'lucide-react';
 import type { Organisation } from '../domain/types';
 import { LIBELLE_ROLE, benevolesActifs, byId } from '../domain/rules';
 import { initialesOrg } from '../domain/format';
@@ -12,6 +12,7 @@ import { SpaceSwitcher } from './SpaceSwitcher';
 import { Avatar, Progress, cx } from '../ui/kit';
 import { OfflineBanner } from '../components/domain';
 import { asset } from '../utils/asset';
+import { AssistantBouton, AssistantPanel } from '../components/Assistant';
 
 const SideLink = ({ item }: { item: NavItem }) => (
   <NavLink
@@ -94,6 +95,7 @@ export const AppShell = () => {
   const { me, membership, org, state } = useStore();
   const [switcher, setSwitcher] = useState(false);
   const [plus, setPlus] = useState(false);
+  const [assistant, setAssistant] = useState(false);
   if (!me || !membership || !org) return <Outlet />;
   const nav = NAV[membership.role];
   const pole = byId(state.poles, membership.poleId);
@@ -166,34 +168,59 @@ export const AppShell = () => {
           <OfflineBanner />
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-12">
+        {/* Fermé, l'assistant garde une marge à droite (ordinateur) : son bouton ne recouvre jamais le contenu. */}
+        <main className={cx('mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-12', !assistant && 'reserve-assistant')}>
           <Outlet />
         </main>
       </div>
 
+      {/* Assistant : colonne à droite sur ordinateur, plein écran sur mobile */}
+      {assistant ? (
+        <AssistantPanel key={membership.id} onClose={() => setAssistant(false)} />
+      ) : (
+        <AssistantBouton onClick={() => setAssistant(true)} className="fixed bottom-6 right-6 z-20 hidden lg:flex" />
+      )}
+
       {/* Onglets mobiles */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navigation">
-        <div className="mx-auto flex max-w-xl">
-          {nav.mobile.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.end} className="flex flex-1 flex-col items-center gap-1 py-2">
-              {({ isActive }) => (
-                <>
-                  <span className={cx('rounded-2xl px-4 py-1', isActive ? 'bg-brand-soft text-brand-dark' : 'text-slate-600')}>
-                    <i.icon className="h-5 w-5" />
-                  </span>
-                  <span className={cx('font-display text-xs font-bold', isActive ? 'text-brand-dark' : 'text-slate-600')}>{i.label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
-          {membership.role === 'organisateur' && (
-            <button type="button" onClick={() => setPlus(true)} className="flex flex-1 flex-col items-center gap-1 py-2 text-slate-600">
-              <span className="px-4 py-1">
-                <MoreHorizontal className="h-5 w-5" />
-              </span>
-              <span className="font-display text-xs font-bold">Plus</span>
-            </button>
-          )}
+        <div className="flex">
+          <div className="mx-auto flex min-w-0 max-w-xl flex-1">
+            {nav.mobile.map((i) => (
+              <NavLink key={i.to} to={i.to} end={i.end} className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2">
+                {({ isActive }) => (
+                  <>
+                    <span className={cx('rounded-2xl px-4 py-1', isActive ? 'bg-brand-soft text-brand-dark' : 'text-slate-600')}>
+                      <i.icon className="h-5 w-5" />
+                    </span>
+                    <span className={cx('max-w-full truncate px-0.5 font-display text-[11px] font-bold tracking-tight min-[400px]:text-xs min-[400px]:tracking-normal', isActive ? 'text-brand-dark' : 'text-slate-600')}>{i.label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+            {membership.role === 'organisateur' && (
+              <button type="button" onClick={() => setPlus(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-slate-600">
+                <span className="px-4 py-1">
+                  <MoreHorizontal className="h-5 w-5" />
+                </span>
+                <span className="font-display text-xs font-bold">Plus</span>
+              </button>
+            )}
+          </div>
+          {/*
+            Assistant : hors du groupe centré, collé au bord droit de la barre (en bas à droite de l'écran).
+            Largeur fixe et compacte pour laisser la place aux libellés des onglets.
+          */}
+          <button
+            type="button"
+            onClick={() => setAssistant(true)}
+            className="flex w-14 shrink-0 flex-col items-center gap-1 py-2 text-brand-dark"
+            aria-label="Ouvrir l'assistant"
+          >
+            <span className="rounded-2xl bg-brand px-3 py-1 text-white">
+              <Bot className="h-5 w-5" />
+            </span>
+            <span className="font-display text-xs font-bold">Aide</span>
+          </button>
         </div>
       </nav>
 
